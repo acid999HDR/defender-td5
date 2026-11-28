@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Defender">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#141516">
+<title>Defender Td5 Log</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: instrument, not toy — calm, exact, every number has a source
+   IDEA: a Defender dash cluster + LR check sheet: hairline rules, gauges, one orange needle colour
+   PICTURE: line-drawn 110 Station Wagon over the readiness gauge; tilt mode turns the drawing itself
+   COLOUR: graphite black, three greys, safety orange; red-orange only for overdue
+   TYPE: Barlow Condensed for figures and titles, Barlow for text; LAYOUT: one column, bottom tab bar */
+:root{color-scheme:light dark;
+--bg:light-dark(#eeeeeb,#121314);--panel:light-dark(#ffffff,#1a1c1e);--ink:light-dark(#141516,#ecece8);
+--mut:light-dark(#62666a,#8d9296);--line:light-dark(#d3d4d0,#2e3134);--line2:light-dark(#b9bbb6,#45494d);
+--or:light-dark(#d9530b,#ff7a1f);--orS:light-dark(#fbe4d4,#3a2414);--red:light-dark(#c42b12,#ff5436);--ok:light-dark(#3f4448,#c9ccce)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",Barlow,sans-serif;line-height:1.05;margin:0;font-weight:600}
+h2{font-size:30px;margin:4px 0 6px}h3{font-size:20px;margin:26px 0 8px}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) 14px max(4vw,14px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+header b{font:600 20px "Barlow Condensed",sans-serif;letter-spacing:.02em}header span{color:var(--mut);font-size:14px}
+main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 30px}
+section{display:none}section.on{display:block}
+.note{color:var(--mut);font-size:14px}.src{font-size:12px;color:var(--mut)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+/* tab bar */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px max(1vw,4px) calc(6px + env(safe-area-inset-bottom))}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:56px;color:var(--mut);text-decoration:none;font:500 12px Barlow,sans-serif;position:relative}
+nav svg{width:24px;height:24px}
+nav a[aria-current=page]{color:var(--ink)}nav a[aria-current=page]::before{content:"";position:absolute;top:-5px;left:28%;right:28%;height:3px;background:var(--or);border-radius:0 0 3px 3px}
+nav .dot{position:absolute;top:4px;right:calc(50% - 18px);min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font:600 11px/16px Barlow,system-ui,sans-serif;text-align:center;padding:0 4px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:center}
+.hero svg.car{width:100%;height:auto;color:var(--ink)}
+.score{font-size:clamp(56px,15vw,88px);color:var(--ink)}.score small{font-size:.4em;color:var(--mut)}
+.verdict{display:inline-flex;align-items:center;gap:8px;font-weight:600;padding:6px 10px;border-radius:6px;border:1px solid var(--line2);font-size:15px}
+.verdict.bad{border-color:var(--red);color:var(--red)}.verdict.good{border-color:var(--ok)}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}}
+/* segmented bars */
+.seg{display:flex;gap:3px;height:12px;margin:8px 0 4px}.seg i{flex:1;border-radius:2px;background:var(--line)}
+.seg i.ok{background:var(--ok)}.seg i.soon{background:var(--or)}.seg i.over,.seg i.none{background:var(--red)}
+.seg i.none{background:repeating-linear-gradient(135deg,var(--red) 0 3px,transparent 3px 6px)}
+.grp{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px;padding:4px 0}
+.grp .seg{margin:0;height:10px}.grp b{text-align:right;font:600 17px "Barlow Condensed","Arial Narrow",sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+/* job rows */
+.job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.job .t{font-weight:600}.job .s{font-size:13px;color:var(--mut)}
+.job .r{text-align:right;white-space:nowrap}.job .r b{font:600 20px "Barlow Condensed","Arial Narrow",sans-serif;display:block}
+.life{grid-column:1/-1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.life i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.st-soon .life i{background:var(--or)}.st-over .life i,.st-none .life i{background:var(--red)}
+.st-over .r b,.st-none .r b{color:var(--red)}.st-soon .r b{color:var(--or)}.st-na{opacity:.45}
+.job .act{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}
+.chip{flex:none;border:1px solid var(--line2);background:transparent;color:var(--ink);border-radius:20px;padding:6px 14px;min-height:38px;font:500 14px Barlow,system-ui,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* forms */
+.f{margin:10px 0}.f .lab{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);margin-bottom:4px}
+.i{width:22px;height:22px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--mut);font:600 13px/20px Barlow,system-ui,sans-serif;cursor:pointer;flex:none}
+.i[aria-expanded=true]{background:var(--or);color:#111;border-color:var(--or)}
+.help{display:none;font-size:14px;background:var(--orS);border-left:3px solid var(--or);padding:8px 10px;margin:4px 0 6px;border-radius:0 6px 6px 0}.help.on{display:block}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:10px;min-height:44px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 18px;border-radius:6px;border:1px solid var(--or);background:var(--or);color:#111;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}button.small{min-height:36px;padding:4px 12px;font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+.items{columns:2 230px;column-gap:16px}
+.items label,.opt{display:flex;gap:10px;align-items:flex-start;font-size:15px;padding:6px 0;break-inside:avoid;cursor:pointer}
+.items input,.opt input{width:20px;height:20px;min-height:0;flex:none;margin-top:2px;accent-color:var(--or)}
+.items .gh{font-size:12px;color:var(--mut);margin-top:6px;letter-spacing:.03em}
+/* checks */
+.chk{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:var(--or)}
+.chk.done .tx{color:var(--mut);text-decoration:line-through}
+.lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:22px}.lh h3{margin:0}
+.pbar{height:6px;background:var(--line);border-radius:3px;margin:8px 0 2px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--or)}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:500;color:var(--mut);font-size:13px}
+.flag{border-left:3px solid var(--red);background:var(--panel);padding:10px 12px;margin:12px 0;font-size:15px;border-radius:0 6px 6px 0}
+/* trip */
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gauge{text-align:center}.gauge .fig2{height:150px;display:grid;place-items:center;overflow:hidden}.gauge svg{width:100%;height:auto;max-height:140px;color:var(--ink)}#sideCar{width:92%}
+.card>.lh:first-child{margin-top:0}
+.gauge .num{font-size:clamp(40px,11vw,60px)}.gauge .lbl{font-size:13px;color:var(--mut)}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.stat div{border-top:1px solid var(--line);padding-top:8px}.stat .num{font-size:28px}.stat span{display:block;font-size:12px;color:var(--mut)}
+.off{border:1px dashed var(--line2);border-radius:8px;padding:12px;font-size:14px;color:var(--mut)}
+.entry{border-bottom:1px solid var(--line);padding:12px 0}.entry .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600}
+.entry ul{margin:6px 0;padding-left:20px}
+.status{font-size:13px;color:var(--mut);margin-top:24px;border-top:1px solid var(--line);padding-top:10px}
+dialog{border:1px solid var(--line2);border-radius:10px;background:var(--panel);color:var(--ink);max-width:420px}
+dialog::backdrop{background:#0008}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.life i,.pbar i,.score{transition:width .6s ease}.tiltcar{transition:transform .25s linear}}
+</style>
+</head>
+<body>
+<header><b id="hName">DEFENDER 110</b><span>Td5 · 2005</span></header>
+<main>
+
+<!-- STATUS -->
+<section id="v-status">
+  <div class="hero">
+    <div id="heroCar"></div>
+    <div>
+      <div class="note">Service readiness</div>
+      <div class="score num" id="score">—<small>%</small></div>
+      <div id="verdict"></div>
+    </div>
+  </div>
+  <div class="seg" id="segAll" aria-label="All service jobs by status"></div>
+  <div class="legend"><span><i style="background:var(--ok)"></i>OK</span><span><i style="background:var(--or)"></i>Due soon</span><span><i style="background:var(--red)"></i>Overdue / no record</span></div>
+  <div class="card">
+    <div>
+      <div><div class="note">Odometer</div><div class="num" style="font-size:40px" id="odoShow">—</div><div class="note" id="odoDate"></div></div>
+      <div class="f"><div class="lab">Update reading (km) <button class="i" data-h="hOdo" aria-expanded="false" aria-label="Help">i</button></div>
+        <div class="help" id="hOdo">Read the number on the speedometer's odometer (the total, not the trip meter). Update it every fill-up — the due list counts kilometres from it.</div>
+        <div style="display:flex;gap:8px"><input id="odoIn" type="number" inputmode="numeric" min="0" placeholder="e.g. 182400"><button id="odoSave">Save</button></div></div>
+    </div>
+  </div>
+  <h3>By system</h3>
+  <div id="groups"></div>
+  <h3>Next up</h3>
+  <div id="nextUp"></div>
+  <p><a href="#service" class="note">All service jobs →</a></p>
+</section>
+
+<!-- SERVICE -->
+<section id="v-service">
+  <h2>Service jobs</h2>
+  <p class="note">From Land Rover's Td5 check sheet (LRL 0306ENX). The bar shows how much of each interval is used — distance or time, whichever is further along.</p>
+  <div class="filters" id="filters"></div>
+  <div id="condNote" class="note"></div>
+  <div id="dueList"></div>
+</section>
+
+<!-- LOG -->
+<section id="v-log">
+  <h2>Service book</h2>
+  <form id="fEntry" class="card">
+    <div class="grid2">
+      <div class="f"><div class="lab">Date <button type="button" class="i" data-h="hD" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hD">The day the work was done. For old receipts, use the date on the receipt.</div><input id="eDate" type="date" required></div>
+      <div class="f"><div class="lab">Odometer (km) <button type="button" class="i" data-h="hK" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hK">The odometer reading when the job was done. Receipts and the stamped service book usually show it.</div><input id="eKm" type="number" inputmode="numeric" min="0" required></div>
+      <div class="f"><div class="lab">Done by <button type="button" class="i" data-h="hB" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hB">"Me" or the workshop's name. Useful later when you sell the car or something fails under warranty.</div><input id="eBy" placeholder="Me / workshop"></div>
+      <div class="f"><div class="lab">Cost (SEK) <button type="button" class="i" data-h="hC" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hC">Optional. Total for this visit, parts and labour.</div><input id="eCost" type="number" inputmode="decimal" min="0"></div>
+    </div>
+    <div class="lab" style="margin-top:8px;color:var(--mut);font-size:14px">What was done <button type="button" class="i" data-h="hI" aria-expanded="false" aria-label="Help">i</button></div>
+    <div class="help" id="hI">Tick every job on the receipt. Each tick resets that job's countdown from this date and km. If a job isn't listed, write it in the notes.</div>
+    <div class="items" id="eItems"></div>
+    <div class="f"><div class="lab">Notes <button type="button" class="i" data-h="hN" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hN">Oil brand and grade, part numbers, anything the mechanic found or advised. This is what you'll want to know in two years.</div><textarea id="eNote" rows="3"></textarea></div>
+    <button type="submit">Add to service book</button>
+  </form>
+  <h3>History</h3>
+  <div id="history"></div>
+</section>
+
+<!-- CHECKS -->
+<section id="v-checks">
+  <h2>Checks</h2>
+  <p class="note">Tick as you go. Something wrong? Write it in the service book.</p>
+  <div id="checkLists"></div>
+</section>
+
+<!-- TRIP -->
+<section id="v-trip">
+  <h2>Trip</h2>
+  <div class="card">
+    <div class="lh"><h3 style="margin:0">Tilt</h3><span class="note" id="tiltState">Sensors off</span></div>
+    <div class="gauges" style="margin-top:10px">
+      <div class="gauge"><div class="fig2" id="gRoll"></div><div class="num" id="vRoll">—</div><div class="lbl">Side tilt (roll)</div></div>
+      <div class="gauge"><div class="fig2" id="gPitch"></div><div class="num" id="vPitch">—</div><div class="lbl">Nose up/down (pitch)</div></div>
+    </div>
+    <div class="stat"><div><span>Max roll this session</span><b class="num" id="mRoll">—</b></div><div><span>Max pitch</span><b class="num" id="mPitch">—</b></div><div><span>Your warning angle</span><b class="num" id="wAng">off</b></div></div>
+    <div id="tiltOff" class="off" style="margin-top:12px;display:none"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="tStart">Start sensors</button><button class="ghost" id="tZero">Zero here</button><button class="ghost" id="tMax">Reset max</button></div>
+    <div class="grid2" style="margin-top:6px">
+      <div class="f"><div class="lab">Phone mount <button class="i" data-h="hM" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hM">Mount the phone firmly — a loose phone gives wrong angles. Upright: in a dash holder, screen facing you. Flat: lying screen up, top toward the bonnet. Then park on level ground and press Zero here.</div>
+        <select id="tMount"><option value="up">Upright, screen facing me</option><option value="flat">Flat, top toward bonnet</option></select></div>
+      <div class="f"><div class="lab">Warning angle (°) <button class="i" data-h="hW" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hW">Your own limit — the screen turns orange past it. Land Rover gives no side-slope limit in your documents, so the app doesn't suggest one. Roof load, tyres and soft ground all lower the real limit.</div>
+        <input id="tWarn" type="number" inputmode="numeric" min="0" max="60" placeholder="off"></div>
+    </div>
+    <label class="opt"><input type="checkbox" id="tFlipR">Roll drawing tilts the wrong way — flip it</label>
+    <label class="opt"><input type="checkbox" id="tFlipP">Pitch drawing tilts the wrong way — flip it</label>
+    <p class="src">Land Rover figures for a 110 at kerb weight: max gradient 45°, approach 50°, departure 35° (WM 04 p.11). These are what the car can climb and clear, not tipping limits.</p>
+  </div>
+
+  <div class="card">
+    <div class="lh"><h3 style="margin:0">Fuel</h3><span class="note">75 L tank (WM 09)</span></div>
+    <div class="stat"><div><span>Average</span><b class="num" id="fAvg">—</b></div><div><span>Range on full tank</span><b class="num" id="fRange">—</b></div><div><span>Est. left now</span><b class="num" id="fLeft">—</b></div></div>
+    <p class="src">Calculated from your own full-tank fill-ups. Estimates only — trust the gauge and carry a reserve.</p>
+    <form id="fFuel">
+      <div class="grid2">
+        <div class="f"><div class="lab">Date</div><input id="uDate" type="date" required></div>
+        <div class="f"><div class="lab">Odometer (km) <button type="button" class="i" data-h="hFk" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hFk">The odometer at the pump. Needed to calculate consumption.</div><input id="uKm" type="number" inputmode="numeric" min="0" required></div>
+        <div class="f"><div class="lab">Litres <button type="button" class="i" data-h="hL" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hL">From the pump display or receipt.</div><input id="uL" type="number" inputmode="decimal" min="0" step="0.01" required></div>
+        <div class="f"><div class="lab">Cost (SEK)</div><input id="uCost" type="number" inputmode="decimal" min="0"></div>
+      </div>
+      <label class="opt"><input type="checkbox" id="uFull" checked>Filled to full <button type="button" class="i" data-h="hF" aria-expanded="false" aria-label="Help">i</button></label>
+      <div class="help" id="hF">Fill until the pump clicks off. Consumption is only calculated between two full fills — partial fills are added in.</div>
+      <button type="submit">Add fill-up</button>
+    </form>
+    <div id="fuelList"></div>
+  </div>
+
+  <div class="card">
+    <div class="lh"><h3 style="margin:0">Position</h3><span class="note" id="posState"></span></div>
+    <div class="num" style="font-size:28px;margin:8px 0" id="posTx">—</div>
+    <p class="note">For giving rescue services your exact location. Works without mobile data once the app is installed — GPS doesn't need signal.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="pGet">Get position</button><button class="ghost" id="pCopy">Copy</button></div>
+    <div id="posOff" class="off" style="margin-top:12px;display:none"></div>
+  </div>
+</section>
+
+<!-- CAR -->
+<section id="v-car">
+  <h2>Car</h2>
+  <div class="card">
+    <div class="grid2">
+      <div class="f"><div class="lab">Registration</div><input id="sReg"></div>
+      <div class="f"><div class="lab">VIN <button class="i" data-h="hV" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hV">17 characters starting with SAL. It's on your registration certificate (registreringsbevis). Parts shops ask for it because Td5 parts changed during production.</div><input id="sVin" placeholder="SAL…"></div>
+      <div class="f"><div class="lab">Engine number <button class="i" data-h="hE" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hE">The first characters (10P, 15P or 16P) tell which Td5 version you have — it matters for some parts. If you can't find it, a Land Rover workshop can read it for you.</div><input id="sEng" placeholder="e.g. 16P…"></div>
+      <div class="f"><div class="lab">Tyres fitted <button class="i" data-h="hT" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hT">The size is written on the tyre sidewall, e.g. 7.50 R16 or 235/85 R16. The factory pressures in Specs are only for 7.50 R16.</div><input id="sTyre" placeholder="7.50 R16"></div>
+    </div>
+    <div class="lab" style="margin-top:10px;font-size:14px;color:var(--mut)">How the car is used <button class="i" data-h="hU" aria-expanded="false" aria-label="Help">i</button></div>
+    <div class="help" id="hU">Land Rover's sheet halves many intervals for hard use. Tick everything that's true for a normal year. Off-road trips, gravel roads, wading or a roof load in the mountains all count.</div>
+    <div id="sConds"></div>
+    <button id="sSave">Save</button>
+  </div>
+
+  <h3>Specs</h3>
+  <div class="flag"><b>Engine oil — open question.</b> The workshop manual says ACEA A1/B1, 5W/30, 5W/40 or 5W/50. ACEA A1/B1 is no longer sold under that name — confirm the modern equivalent with a Td5 specialist. Don't use the 2007 handbook: different engine.</div>
+  <div id="specTables"></div>
+
+  <h3>Backup</h3>
+  <p class="note">Stored in this browser<span id="cloudNote"></span>. Make a backup after each service.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="bDl">Download backup</button><button class="ghost" id="bCopy">Copy backup</button></div>
+  <div class="f"><div class="lab">Restore <button class="i" data-h="hR" aria-expanded="false" aria-label="Help">i</button></div><div class="help" id="hR">Paste a backup or choose a backup file, then press Restore. This replaces everything currently in the app.</div><textarea id="bIn" rows="3"></textarea></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="file" id="bFile" accept=".json,application/json" style="max-width:260px"><button class="ghost" id="bRestore">Restore</button></div>
+  <div class="status" id="status"></div>
+</section>
+</main>
+
+<nav id="nav">
+  <a href="#status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.3"/></svg>Status</a>
+  <a href="#service"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L11 18.8a2.1 2.1 0 0 1-3-3l8.4-8.4"/><path d="M14.5 5.5l2 2"/></svg>Service<span class="dot" id="navDot" hidden></span></a>
+  <a href="#log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3.5" width="14" height="17" rx="1.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>Log</a>
+  <a href="#checks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7l2 2 3.5-3.5M4 15l2 2 3.5-3.5"/><path d="M12.5 8h7.5M12.5 16h7.5"/></svg>Checks</a>
+  <a href="#trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Trip</a>
+  <a href="#car"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 15V10.5L5 10h3l1-4h11v9z"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/></svg>Car</a>
+</nav>
+<dialog id="dlg"><p id="dlgTx"></p><p style="display:flex;gap:8px;justify-content:flex-end"><button class="ghost" id="dlgNo">Cancel</button><button id="dlgYes">Yes</button></p></dialog>
+
+<script>
+{
+/* ================= DATA — every value cites its source ================= */
+const CS='LRL 0306ENX';
+const COND={V:'Short trips under 8 km, stop-start, long idling',W:'Dust or sand',X:'Extreme heat (over 35 °C)',Y:'Rough or muddy roads, or wading',Z:'Towing, or mountains'};
+const GROUPS=['Engine','Fuel','Drivetrain','Brakes & steering','Body & other'];
+const CRIT=['oil','cool','hose','beltc','fuel','sed','bfl','brk','susp','sbox','prop'];
+const ITEMS=[
+ {id:'oil',g:'Engine',n:'Renew engine oil',km:20000,mo:12,ak:10000,am:6,c:'VWXZ',src:CS+' #29 + hard-use table'},
+ {id:'rotor',g:'Engine',n:'Renew centrifuge rotor',km:20000,mo:12,src:CS+' #30',x:'The Td5 has two oil filters. LR’s hard-use table doesn’t list the rotor; owners usually change it with every oil change.'},
+ {id:'ff',g:'Engine',n:'Renew full-flow oil filter',km:60000,mo:36,src:CS+' #31'},
+ {id:'air',g:'Engine',n:'Renew air cleaner element, clean dump valve',km:40000,mo:24,src:CS+' #23'},
+ {id:'airc',g:'Engine',n:'Check and clean air cleaner element',km:0,mo:0,ak:5000,am:3,c:'WY',src:CS+' hard-use table'},
+ {id:'cool',g:'Engine',n:'Renew engine coolant',km:60000,mo:36,src:CS+' #20'},
+ {id:'hose',g:'Engine',n:'Check cooling, intercooler and heater hoses',km:20000,mo:12,ak:10000,am:6,c:'X',src:CS+' #22 + hard-use table'},
+ {id:'beltc',g:'Engine',n:'Check auxiliary drive belt',km:20000,mo:12,ak:10000,am:6,c:'WXY',src:CS+' #24 + hard-use table'},
+ {id:'belt',g:'Engine',n:'Renew auxiliary drive belt',km:160000,mo:96,src:CS+' #25'},
+ {id:'icf',g:'Engine',n:'Flush intercooler element',km:80000,mo:48,src:CS+' #28'},
+ {id:'mount',g:'Engine',n:'Check engine and gearbox mountings',km:60000,mo:36,src:CS+' #47'},
+ {id:'fuel',g:'Fuel',n:'Renew fuel filter element',km:40000,mo:24,ak:10000,am:6,c:'WY',src:CS+' #14 + hard-use table'},
+ {id:'sed',g:'Fuel',n:'Drain fuel sedimenter (water trap)',km:20000,mo:12,ak:10000,am:6,c:'WY',src:CS+' #15 + hard-use table'},
+ {id:'gb',g:'Drivetrain',n:'Renew gearbox oil (R380)',km:40000,mo:24,ak:20000,am:12,c:'XYZ',src:CS+' #32 + hard-use table'},
+ {id:'tb',g:'Drivetrain',n:'Renew transfer box oil (LT230)',km:40000,mo:24,src:CS+' #33'},
+ {id:'axle',g:'Drivetrain',n:'Renew front and rear axle oil',km:40000,mo:24,src:CS+' #35'},
+ {id:'lvl',g:'Drivetrain',n:'Check transfer box and axle oil levels',km:20000,mo:12,src:CS+' #34, #36'},
+ {id:'prop',g:'Drivetrain',n:'Grease propshaft joints',km:20000,mo:12,ak:10000,am:6,c:'WXY',src:CS+' #37 + hard-use table'},
+ {id:'whb',g:'Drivetrain',n:'Wheel bearing grease',km:0,mo:0,ak:40000,am:24,c:'WXYZ',src:CS+' hard-use table'},
+ {id:'bfl',g:'Brakes & steering',n:'Replace brake fluid',km:40000,mo:24,src:CS+' #21'},
+ {id:'brk',g:'Brakes & steering',n:'Inspect brake pads, discs, calipers',km:20000,mo:12,ak:5000,am:3,c:'WYZ',src:CS+' #12 + hard-use table'},
+ {id:'bseal',g:'Brakes & steering',n:'Renew caliper seals, brake hoses, servo filter',km:80000,mo:48,src:CS+' recommendation'},
+ {id:'susp',g:'Brakes & steering',n:'Check steering, ball joints, shocks, suspension',km:20000,mo:12,ak:10000,am:6,c:'WY',src:CS+' #42–45 + hard-use table'},
+ {id:'sbox',g:'Brakes & steering',n:'Check/adjust steering box',km:60000,mo:36,src:CS+' #27'},
+ {id:'rust',g:'Body & other',n:'Corrosion inspection, chassis and body',km:20000,mo:12,src:CS+' #7'},
+ {id:'insp',g:'Body & other',n:'Main service inspection and road test',km:20000,mo:12,src:CS+' #1–5, 8–13, 16–19, 38–41, 46, 48'},
+ {id:'fob',g:'Body & other',n:'Replace alarm remote batteries',km:40000,mo:24,src:CS+' #6'}
+];
+const CHECKS=[
+ {t:'Before driving — daily on a trip',l:[
+  ['Walk round: tyres evenly inflated, no cuts or bulges','WM 10 p.6'],
+  ['Look under the car for fresh drips: engine, gearbox, transfer box, axles, steering','Check sheet #39–40'],
+  ['Start: all warning lamps go out. Oil pressure lamp on while driving — stop the engine','General practice'],
+  ['Lamps, horn, wipers and washers work','Check sheet #2–3']]},
+ {t:'Weekly, or every fuel stop on a trip',l:[
+  ['Engine oil on the dipstick — car level, engine off, top up to the mark only','WM 10 p.14'],
+  ['Coolant level — engine cold only, never open hot','Check sheet #22'],
+  ['Brake, clutch and power steering fluid, screen washer','Check sheet #26'],
+  ['Tyre pressures cold. 7.50 R16: front 1.9 bar, rear 3.3 bar. Other sizes: ask the tyre maker','WM 04 p.12'],
+  ['Td5: look for oil in the ECU plug under the driver’s seat','Owner community — not in LR documents']]},
+ {t:'Before a long trip',l:[
+  ['Nothing red on the Status page','This app'],
+  ['Brake pads, discs and calipers','Check sheet #12'],
+  ['Drive belt: no splits, fraying or oil','WM 10 p.12'],
+  ['Propshaft joints greased','Check sheet #37'],
+  ['Steering ball joints and dust covers, shocks, suspension links and rubbers','Check sheet #43–45'],
+  ['Exhaust secure, no leaks','Check sheet #41'],
+  ['Radiator and intercooler clear of debris, fan blades undamaged','Check sheet #17'],
+  ['Tread depth on all five tyres, spare pressure','Check sheet #10–11'],
+  ['Wheel nuts: steel 100 Nm, alloy 130 Nm, heavy duty 170 Nm','WM 10 p.6'],
+  ['Battery condition and terminals','Check sheet #5'],
+  ['Load within limits: gross 2950 kg, rear axle 1750 kg, front axle 1200 kg','WM 04 p.10'],
+  ['Tow bracket secure','Check sheet #46']]},
+ {t:'After wading, mud, dust or sand',l:[
+  ['Air cleaner element: check and clean','Check sheet hard-use table'],
+  ['Brakes: inspect pads and discs','Check sheet hard-use table'],
+  ['Propshaft joints: grease','Check sheet hard-use table'],
+  ['Fuel sedimenter: drain water','Check sheet hard-use table'],
+  ['Steering and suspension: inspect','Check sheet hard-use table'],
+  ['Factory wading limit is 500 mm','WM 04 p.11'],
+  ['Milky oil in axles, transfer box or gearbox means water got in — change it','General practice']]}
+];
+const SPECS=[
+ {t:'Fluids and capacities',src:'WM 09 p.1–3',h:['Item','Specification','Capacity'],r:[
+  ['Engine oil','ACEA A1 + B1, 5W/30, 5W/40 or 5W/50 — see note','7.2 L, +1.0 L with new filter. Fill to dipstick'],
+  ['Gearbox R380','Texaco MTF94','2.38 L'],
+  ['Transfer box LT230','Texaco Multigear 75W-90R','2.30 L'],
+  ['Front axle','Molytex EP90 (chart from −10 °C up — colder: open question)','1.70 L'],
+  ['Rear axle (110)','Molytex EP90','2.26 L'],
+  ['Swivel housings','Texaco EP00','0.35 L each'],
+  ['Power steering','ATF Dexron IID or III, or Texaco cold climate PAS 14315','2.90 L LHD / 3.40 L RHD'],
+  ['Brake and clutch','DOT4, boiling point min 260 °C',''],
+  ['Coolant','Texaco XLC long life, 50% antifreeze (min 50, max 60%)','13.0 L'],
+  ['Propshafts, grease nipples','NLGI-2 lithium grease',''],
+  ['Fuel (110)','Diesel','75 L usable']]},
+ {t:'Torques',src:'WM 10 p.6, 14, 16; WM 37',h:['Item','Torque','Note'],r:[
+  ['Wheel nuts, steel','100 Nm','No power tools'],['Wheel nuts, alloy','130 Nm',''],['Wheel nuts, heavy duty','170 Nm',''],
+  ['Engine oil drain plug','23 Nm','New sealing washer'],['Transfer box drain plug','30 Nm','Loctite 290'],['Transfer box filler/level plug','25 Nm','Loctite 290'],
+  ['Gear lever upper-to-lower nut','25 Nm',''],['Gear lever retaining bolt','10 Nm','Spring-loaded pad — keep it retained']]},
+ {t:'Weights, tyres and limits (110 Station Wagon)',src:'WM 04 p.10–12',h:['Item','Value','Note'],r:[
+  ['Gross vehicle weight','2950 kg','Never exceed'],['Max axle load','Front 1200 kg, rear 1750 kg','Not additive'],
+  ['Kerb weight','2055–2229 kg','Incl. full tank + 75 kg'],
+  ['Towing, braked trailer','3500 kg on road, 1000 kg off road','Local rules may be lower'],['Towing, unbraked','750 kg on road, 500 kg off road',''],
+  ['Tyre pressure 7.50 R16','Front 1.9 bar, rear 3.3 bar','Cold. Factory tyres only'],
+  ['Wading depth','500 mm',''],['Max gradient','45°','At kerb weight'],['Approach / departure','50° / 35°','Tow hitch reduces departure'],
+  ['Ground clearance','215 mm','Unladen'],['Engine','Td5, 5 cyl, 2498 cm³','Firing order 1-2-4-5-3']]}
+];
+
+/* ================= STATE ================= */
+const KEY='td5log.v1';
+const blank=()=>({v:2,updatedAt:0,car:{reg:'',vin:'',eng:'',tyre:''},conds:[],odo:{km:null,date:null},entries:[],fuel:[],ticks:{},tilt:{mount:'up',r0:null,p0:null,warn:null,flipR:false,flipP:false}});
+const norm=d=>{const b=blank(),o=Object.assign(b,d);o.tilt=Object.assign(blank().tilt,d&&d.tilt);o.fuel=o.fuel||[];o.v=2;return o};
+let S=blank();
+try{const raw=localStorage.getItem(KEY);if(raw)S=norm(JSON.parse(raw))}catch(e){}
+let dbRef=null,dbBusy=false,dbAgain=false,cloud='',filter='all';
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('sv-SE');
+const today=()=>new Date().toISOString().slice(0,10);
+const addMo=(d,m)=>{const x=new Date(d+'T12:00:00');x.setMonth(x.getMonth()+m);return x.toISOString().slice(0,10)};
+const days=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+
+function save(){S.updatedAt=Date.now();let ok=true;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){ok=false}
+  setStatus(ok?'Saved on this device':'Could not save in this browser — make a backup now');pushCloud()}
+function setStatus(t){$('status').textContent=t+(cloud?' · '+cloud:'')}
+
+/* ================= LINE ART ================= */
+const carSide=(cls='')=>`<svg class="car ${cls}" viewBox="0 0 460 210" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="Defender 110 Station Wagon, side view">
+<line x1="6" y1="196" x2="454" y2="196" stroke="var(--line2)" stroke-width="1.5"/>
+<path d="M24 140V102q0-6 6-6L148 90 160 40H428q6 0 6 6V140H398V124q0-6-6-6H328q-6 0-6 6V140H143V124q0-6-6-6H73q-6 0-6 6V140Z"/>
+<path d="M160 46H434M150 92H434M236 92V140M310 92V140"/>
+<rect x="166" y="52" width="62" height="34" rx="2"/><rect x="242" y="52" width="62" height="34" rx="2"/><rect x="316" y="52" width="50" height="34" rx="2"/><rect x="372" y="52" width="52" height="34" rx="2"/>
+<path d="M218 100h10M294 100h10M150 72v12h-6"/><rect x="12" y="128" width="16" height="12" rx="2"/><rect x="434" y="62" width="11" height="58" rx="3"/>
+<path d="M24 104h10v10H24" stroke-width="1.6"/>
+<g stroke="var(--or)"><circle cx="105" cy="160" r="34"/><circle cx="105" cy="160" r="17"/><circle cx="360" cy="160" r="34"/><circle cx="360" cy="160" r="17"/></g>
+<circle cx="105" cy="160" r="3" fill="var(--or)" stroke="none"/><circle cx="360" cy="160" r="3" fill="var(--or)" stroke="none"/></svg>`;
+const carRear=`<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" role="img" aria-label="Defender, rear view">
+<g class="tiltcar" id="rearCar" style="transform-origin:100px 186px"><rect x="24" y="138" width="30" height="48" rx="6" stroke="var(--or)"/><rect x="146" y="138" width="30" height="48" rx="6" stroke="var(--or)"/>
+<path d="M30 140V40q0-10 10-10h120q10 0 10 10v100Z"/><rect x="46" y="44" width="108" height="44" rx="3"/><circle cx="100" cy="112" r="22"/><circle cx="100" cy="112" r="9"/><rect x="22" y="140" width="156" height="10" rx="2"/><path d="M36 96h8M156 96h8"/></g>
+<line x1="4" y1="186" x2="196" y2="186" stroke="var(--line2)" stroke-width="1.5"/></svg>`;
+$('heroCar').innerHTML=carSide();
+$('gRoll').innerHTML=carRear;
+$('gPitch').innerHTML=`<div style="transform-origin:50% 92%" class="tiltcar" id="sideCar">${carSide()}</div>`;
+
+/* ================= DUE LOGIC ================= */
+function interval(it){const hard=it.c&&S.conds.some(k=>it.c.includes(k));return hard?{km:it.ak,mo:it.am,hard:true}:{km:it.km,mo:it.mo,hard:false}}
+function lastDone(id){let b=null;for(const e of S.entries)if(e.items.includes(id)&&(!b||e.date>b.date||(e.date===b.date&&e.km>b.km)))b=e;return b}
+function status(it){
+  const iv=interval(it);if(!iv.km&&!iv.mo)return{st:'na',iv,used:0};
+  const L=lastDone(it.id);if(!L)return{st:'none',iv,used:1};
+  const dueKm=L.km+iv.km,dueDate=addMo(L.date,iv.mo);
+  const remKm=S.odo.km!=null?dueKm-S.odo.km:null,remD=days(today(),dueDate);
+  const uKm=S.odo.km!=null?(S.odo.km-L.km)/iv.km:0,uT=days(L.date,today())/(iv.mo*30.44);
+  let st='ok';if((remKm!=null&&remKm<0)||remD<0)st='over';else if((remKm!=null&&remKm<=1500)||remD<=30)st='soon';
+  return{st,iv,L,dueKm,dueDate,remKm,remD,used:Math.max(0,Math.min(1,Math.max(uKm,uT)))};
+}
+const ORDER={over:0,none:1,soon:2,ok:3,na:4},W={ok:1,soon:.6,over:0,none:0};
+const allRows=()=>ITEMS.map(it=>({it,...status(it)})).sort((a,b)=>ORDER[a.st]-ORDER[b.st]||b.used-a.used);
+
+function jobRow(r,showAct){
+  const it=r.it,iv=r.iv;let right='',sub='';
+  const every=iv.km?`Every ${fmt(iv.km)} km or ${iv.mo} months${iv.hard?' · hard use':''}`:'Only needed with hard use';
+  if(r.st==='na')right='<b>—</b>';
+  else if(r.st==='none')right='<b>No record</b>treat as due';
+  else{const k=r.remKm==null?'':(r.remKm<0?`${fmt(-r.remKm)} km over`:`${fmt(r.remKm)} km`);
+    right=`<b>${k||'—'}</b>${r.remD<0?(-r.remD)+' days over':'by '+r.dueDate}`;sub=` · last ${r.L.date}, ${fmt(r.L.km)} km`}
+  return `<div class="job st-${r.st}"><div><div class="t">${esc(it.n)}</div><div class="s">${every}${sub}</div>${showAct?`<div class="s">${it.x?esc(it.x)+' · ':''}${esc(it.src)}</div>`:''}</div><div class="r">${right}</div>
+  ${r.st!=='na'?`<div class="life"><i style="width:${Math.round(r.used*100)}%"></i></div>`:''}${showAct&&r.st!=='na'?`<div class="act"><button class="ghost small" data-done="${it.id}">Mark done</button></div>`:''}</div>`;
+}
+function renderStatus(){
+  const rows=allRows(),act=rows.filter(r=>r.st!=='na');
+  const sc=act.length?Math.round(act.reduce((s,r)=>s+W[r.st],0)/act.length*100):0;
+  $('score').innerHTML=`${sc}<small>%</small>`;
+  const bad=act.filter(r=>CRIT.includes(r.it.id)&&(r.st==='over'||r.st==='none'));
+  $('verdict').innerHTML=bad.length?`<span class="verdict bad">Not trip ready · ${bad.length} safety-related job${bad.length>1?'s':''} overdue or unknown</span>`:`<span class="verdict good">Trip ready by the schedule — still do the pre-trip checks</span>`;
+  $('segAll').innerHTML=act.map(r=>`<i class="${r.st}" title="${esc(r.it.n)}"></i>`).join('');
+  $('groups').innerHTML=GROUPS.map(g=>{const gr=act.filter(r=>r.it.g===g);const p=gr.length?Math.round(gr.reduce((s,r)=>s+W[r.st],0)/gr.length*100):100;
+    return `<div class="grp"><span>${g}</span><div class="seg">${gr.map(r=>`<i class="${r.st}" title="${esc(r.it.n)}"></i>`).join('')}</div><b>${p}%</b></div>`}).join('');
+  $('nextUp').innerHTML=act.slice(0,3).map(r=>jobRow(r,true)).join('');
+  $('odoShow').textContent=S.odo.km!=null?fmt(S.odo.km)+' km':'—';
+  $('odoDate').textContent=S.odo.date?'Read '+S.odo.date:'Not entered yet';
+  const n=act.filter(r=>r.st==='over'||r.st==='none').length;$('navDot').hidden=!n;$('navDot').textContent=n;
+  $('hName').textContent='DEFENDER 110'+(S.car.reg?' · '+S.car.reg.toUpperCase():'');
+}
+function renderService(){
+  const rows=allRows(),cnt=k=>rows.filter(r=>r.st===k).length;
+  const F=[['all','All'],['red','Overdue / no record',cnt('over')+cnt('none')],['soon','Due soon',cnt('soon')],['ok','OK',cnt('ok')],...GROUPS.map(g=>['g:'+g,g])];
+  $('filters').innerHTML=F.map(([k,t,c])=>`<button class="chip" data-f="${esc(k)}" aria-pressed="${filter===k}">${esc(t)}${c!=null?' · '+c:''}</button>`).join('');
+  $('condNote').textContent=S.conds.length?'Hard-use intervals on: '+S.conds.map(k=>COND[k]).join(' · '):'Normal-use intervals. Off-road, dust, wading or towing? Set it under Car.';
+  const sel=rows.filter(r=>filter==='all'||(filter==='red'&&(r.st==='over'||r.st==='none'))||filter===r.st||(filter.startsWith('g:')&&r.it.g===filter.slice(2)));
+  $('dueList').innerHTML=sel.map(r=>jobRow(r,true)).join('')||'<p class="note">Nothing here.</p>';
+}
+$('filters').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;renderService()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-done]');if(!b)return;
+  location.hash='log';$('eKm').value=S.odo.km??'';for(const c of $('eItems').querySelectorAll('input'))c.checked=c.value===b.dataset.done;$('eKm').focus()});
+
+/* ================= LOG ================= */
+function renderLog(){
+  $('eItems').innerHTML=GROUPS.map(g=>`<div style="break-inside:avoid"><div class="gh">${esc(g.toUpperCase())}</div>`+ITEMS.filter(i=>i.g===g).map(i=>`<label><input type="checkbox" value="${i.id}">${esc(i.n)}</label>`).join('')+'</div>').join('');
+  const list=[...S.entries].sort((a,b)=>b.date.localeCompare(a.date)||b.km-a.km);
+  $('history').innerHTML=list.length?list.map(e=>`<div class="entry"><div class="h"><span>${esc(e.date)} · ${fmt(e.km)} km</span><span>${esc(e.by||'')}${e.cost?' · '+fmt(e.cost)+' kr':''}</span></div><ul>${e.items.map(id=>`<li>${esc((ITEMS.find(i=>i.id===id)||{n:id}).n)}</li>`).join('')}</ul>${e.note?`<div style="white-space:pre-wrap">${esc(e.note)}</div>`:''}<button class="ghost small" data-del="${esc(e.id)}">Delete</button></div>`).join(''):'<p class="note">Nothing logged yet. Start with your receipts — they set the starting point for every job.</p>';
+}
+$('fEntry').addEventListener('submit',ev=>{ev.preventDefault();
+  const items=[...$('eItems').querySelectorAll('input:checked')].map(i=>i.value);if(!items.length){ask('Tick at least one job that was done.');return}
+  const km=Math.round(+$('eKm').value),before=scoreNow();
+  const e={id:'e'+Date.now(),date:$('eDate').value,km,items,by:$('eBy').value.trim(),cost:+$('eCost').value||0,note:$('eNote').value.trim()};
+  S.entries.push(e);if(S.odo.km==null||km>S.odo.km)S.odo={km,date:e.date};
+  save();$('fEntry').reset();$('eDate').value=today();renderAll();
+  const after=scoreNow();setStatus(`Logged · readiness ${before}% → ${after}%`);
+});
+$('history').addEventListener('click',ev=>{const id=ev.target.dataset.del;if(id)ask('Delete this entry from the service book?',()=>{S.entries=S.entries.filter(e=>e.id!==id);save();renderAll()})});
+function scoreNow(){const a=allRows().filter(r=>r.st!=='na');return a.length?Math.round(a.reduce((s,r)=>s+W[r.st],0)/a.length*100):0}
+
+/* ================= CHECKS ================= */
+function renderChecks(){
+  $('checkLists').innerHTML=CHECKS.map((c,ci)=>{const done=c.l.filter((x,i)=>S.ticks[ci+'-'+i]).length;
+    return `<div class="lh"><h3>${esc(c.t)}</h3><span class="note num">${done}/${c.l.length}</span></div><div class="pbar"><i style="width:${done/c.l.length*100}%"></i></div>`+
+    c.l.map((x,i)=>{const k=ci+'-'+i,on=!!S.ticks[k];return `<label class="chk${on?' done':''}"><input type="checkbox" data-k="${k}"${on?' checked':''}><span><span class="tx">${esc(x[0])}</span><br><span class="src">${esc(x[1])}</span></span></label>`}).join('')+
+    `<p><button class="ghost small" data-reset="${ci}">Reset list</button></p>`}).join('');
+}
+$('checkLists').addEventListener('change',e=>{const k=e.target.dataset.k;if(k){S.ticks[k]=e.target.checked;save();renderChecks()}});
+$('checkLists').addEventListener('click',e=>{const c=e.target.dataset.reset;if(c==null)return;for(const k of Object.keys(S.ticks))if(k.startsWith(c+'-'))delete S.ticks[k];save();renderChecks()});
+
+/* ================= FUEL ================= */
+function fuelStats(){
+  const f=[...S.fuel].sort((a,b)=>a.km-b.km),seg=[];let last=null,acc=0;
+  for(const x of f){if(last!==null){acc+=x.l;if(x.full){const d=x.km-last.km;if(d>0)seg.push(acc/d*100);last=x;acc=0}}else if(x.full){last=x}}
+  const avg=seg.length?seg.reduce((a,b)=>a+b,0)/seg.length:null;
+  const lastFull=[...f].reverse().find(x=>x.full);
+  let left=null;if(avg&&lastFull&&S.odo.km!=null){const since=S.odo.km-lastFull.km,after=f.filter(x=>x.km>lastFull.km).reduce((a,x)=>a+x.l,0);left=Math.max(0,Math.min(75,75-since*avg/100+after))}
+  return{avg,range:avg?75/avg*100:null,left};
+}
+function renderFuel(){
+  const s=fuelStats();
+  $('fAvg').textContent=s.avg?s.avg.toFixed(1)+' L/100':'—';$('fRange').textContent=s.range?fmt(Math.round(s.range/10)*10)+' km':'—';
+  $('fLeft').textContent=s.left!=null?Math.round(s.left)+' L':'—';
+  const list=[...S.fuel].sort((a,b)=>b.km-a.km).slice(0,8);
+  $('fuelList').innerHTML=list.length?'<table style="margin-top:14px"><thead><tr><th>Date</th><th>km</th><th>Litres</th><th></th></tr></thead><tbody>'+list.map(x=>`<tr><td>${esc(x.date)}</td><td class="num">${fmt(x.km)}</td><td class="num">${x.l.toFixed(1)}${x.full?'':' (part)'}</td><td><button class="ghost small" data-fdel="${esc(x.id)}">×</button></td></tr>`).join('')+'</tbody></table>':'<p class="note">Log two full-tank fill-ups to see consumption.</p>';
+}
+$('fFuel').addEventListener('submit',e=>{e.preventDefault();const km=Math.round(+$('uKm').value);
+  S.fuel.push({id:'f'+Date.now(),date:$('uDate').value,km,l:+$('uL').value,cost:+$('uCost').value||0,full:$('uFull').checked});
+  if(S.odo.km==null||km>S.odo.km)S.odo={km,date:$('uDate').value};save();$('fFuel').reset();$('uDate').value=today();$('uFull').checked=true;renderAll()});
+$('fuelList').addEventListener('click',e=>{const id=e.target.dataset.fdel;if(id)ask('Delete this fill-up?',()=>{S.fuel=S.fuel.filter(x=>x.id!==id);save();renderAll()})});
+
+/* ================= TILT (works only where the browser allows motion sensors) ================= */
+let g=null,live=false,mx={r:0,p:0},gotEvent=false;
+const ang=()=>{if(!g)return null;const m=S.tilt.mount;const deg=Math.PI/180;
+  const r=m==='up'?Math.atan2(g.x,g.y):Math.atan2(g.x,g.z),p=m==='up'?Math.atan2(g.z,g.y):Math.atan2(g.y,g.z);return{r:r/deg,p:p/deg}};
+const wrap=a=>((a+540)%360)-180;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;gotEvent=true;
+  g=g?{x:g.x*.85+a.x*.15,y:g.y*.85+a.y*.15,z:g.z*.85+a.z*.15}:{x:a.x,y:a.y,z:a.z}}
+function tiltLoop(){
+  const A=ang();
+  if(A&&S.tilt.r0!=null){let r=wrap(A.r-S.tilt.r0),p=wrap(A.p-S.tilt.p0);if(S.tilt.flipR)r=-r;if(S.tilt.flipP)p=-p;
+    mx.r=Math.max(mx.r,Math.abs(r));mx.p=Math.max(mx.p,Math.abs(p));
+    $('vRoll').textContent=Math.round(Math.abs(r))+'°'+(Math.round(r)?r>0?' R down':' L down':'');$('vPitch').textContent=Math.round(Math.abs(p))+'°'+(Math.round(p)?p>0?' up':' down':'');
+    $('rearCar').style.transform=`rotate(${r.toFixed(1)}deg)`;$('sideCar').style.transform=`rotate(${p.toFixed(1)}deg)`;
+    $('mRoll').textContent=Math.round(mx.r)+'°';$('mPitch').textContent=Math.round(mx.p)+'°';
+    const w=S.tilt.warn,over=w&&(Math.abs(r)>=w||Math.abs(p)>=w);for(const id of['vRoll','vPitch'])$(id).style.color=over?'var(--or)':'';
+  }else if(A){$('vRoll').textContent='0°';$('vPitch').textContent='0°';$('tiltState').textContent='Park level, then press Zero here'}
+  if(live)requestAnimationFrame(tiltLoop);
+}
+$('tStart').addEventListener('click',async()=>{
+  try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')throw 0}}catch(e){$('tiltOff').style.display='';$('tiltOff').textContent='Motion permission was refused. Allow it in the phone settings for this app.';return}
+  addEventListener('devicemotion',onMotion);live=true;tiltLoop();$('tiltState').textContent='Reading sensors…';
+  setTimeout(()=>{if(!gotEvent){live=false;$('tiltOff').style.display='';$('tiltOff').textContent=window.claude?'Motion sensors are blocked on the claude.ai page. Use the app installed on your phone.':'No sensor data. On iPhone, tap Allow when asked for Motion & Orientation access. If you tapped Don\u2019t Allow, remove the app from the home screen and add it again.';$('tiltState').textContent='No sensor data'}else{$('tiltOff').style.display='none';$('tiltState').textContent=S.tilt.r0==null?'Park level, then press Zero here':'Live'}},2000);
+});
+$('tZero').addEventListener('click',()=>{const A=ang();if(!A){ask('Start the sensors first.');return}S.tilt.r0=A.r;S.tilt.p0=A.p;mx={r:0,p:0};save();$('tiltState').textContent='Zeroed '+new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'})});
+$('tMax').addEventListener('click',()=>{mx={r:0,p:0};$('mRoll').textContent='0°';$('mPitch').textContent='0°'});
+$('tMount').addEventListener('change',e=>{S.tilt.mount=e.target.value;S.tilt.r0=S.tilt.p0=null;save();$('tiltState').textContent='Mount changed — zero again'});
+$('tWarn').addEventListener('change',e=>{const v=+e.target.value;S.tilt.warn=v>0?v:null;save();renderTiltSet()});
+$('tFlipR').addEventListener('change',e=>{S.tilt.flipR=e.target.checked;save()});
+$('tFlipP').addEventListener('change',e=>{S.tilt.flipP=e.target.checked;save()});
+function renderTiltSet(){$('tMount').value=S.tilt.mount;$('tWarn').value=S.tilt.warn??'';$('wAng').textContent=S.tilt.warn?S.tilt.warn+'°':'off';$('tFlipR').checked=S.tilt.flipR;$('tFlipP').checked=S.tilt.flipP}
+
+/* ================= POSITION ================= */
+let posText='';
+$('pGet').addEventListener('click',()=>{
+  if(!navigator.geolocation){$('posOff').style.display='';$('posOff').textContent='Location is not available in this browser.';return}
+  $('posState').textContent='Locating…';
+  navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;posText=`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;
+    $('posTx').textContent=posText;$('posState').textContent=`±${Math.round(c.accuracy)} m · ${new Date().toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'})}`;$('posOff').style.display='none'},
+    ()=>{$('posState').textContent='';$('posOff').style.display='';$('posOff').textContent=window.claude?'Location is blocked on the claude.ai page. Use the app installed on your phone.':'No position. Check Settings → Privacy & Security → Location Services, and allow location for Safari websites. Outdoors with sky view works best.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+});
+$('pCopy').addEventListener('click',async()=>{if(!posText)return;try{await navigator.clipboard.writeText(posText);$('posState').textContent='Copied'}catch(e){$('posState').textContent='Copy blocked — read it out'}});
+
+/* ================= CAR / SPECS / BACKUP ================= */
+function renderCar(){
+  for(const [k,f] of [['reg','sReg'],['vin','sVin'],['eng','sEng'],['tyre','sTyre']])$(f).value=S.car[k]||'';
+  $('sConds').innerHTML=Object.entries(COND).map(([k,t])=>`<label class="opt"><input type="checkbox" value="${k}"${S.conds.includes(k)?' checked':''}>${esc(t)}</label>`).join('');
+}
+$('sSave').addEventListener('click',()=>{S.car={reg:$('sReg').value.trim(),vin:$('sVin').value.trim(),eng:$('sEng').value.trim(),tyre:$('sTyre').value.trim()};
+  S.conds=[...$('sConds').querySelectorAll('input:checked')].map(i=>i.value);save();renderAll()});
+$('specTables').innerHTML=SPECS.map(s=>`<h3 style="font-size:17px">${esc(s.t)}</h3><table class="stack"><thead><tr>${s.h.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${s.r.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${s.h[i]}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="src">Source: ${esc(s.src)}</p>`).join('')+
+ '<p class="note">WM = Workshop Manual Supplement LRL 0410ENG. Check sheet = LRL 0306ENX. Aftermarket catalogue figures and the 2007 handbook are left out on purpose.</p>';
+$('odoSave').addEventListener('click',()=>{const v=Math.round(+$('odoIn').value);if(!$('odoIn').value||v<0)return;
+  const go=()=>{S.odo={km:v,date:today()};save();$('odoIn').value='';renderAll()};
+  if(S.odo.km!=null&&v<S.odo.km)ask(`Lower than the last reading (${fmt(S.odo.km)} km). Save anyway?`,go);else go()});
+const backupText=()=>JSON.stringify(S,null,1);
+$('bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(backupText());setStatus('Backup copied — paste it into a note or email it to yourself')}catch(e){$('bIn').value=backupText();setStatus('Copy blocked — backup is in the box below')}});
+$('bDl').addEventListener('click',async()=>{const name=`defender-${S.car.reg||'td5'}-backup-${today()}.json`;
+  try{const d=window.claude&&await claude.use('downloads');if(d){await d.save({filename:name,data:backupText()});setStatus('Backup saved');return}}catch(e){}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));a.download=name;a.click();setStatus('Backup download started')}catch(e){setStatus('Download not possible here — use Copy backup')}});
+$('bFile').addEventListener('change',async()=>{const f=$('bFile').files[0];if(f)$('bIn').value=await f.text()});
+$('bRestore').addEventListener('click',()=>{let d;try{d=JSON.parse($('bIn').value);if(!Array.isArray(d.entries))throw 0}catch(e){ask('That is not a valid backup.');return}
+  ask(`Replace everything with this backup (${d.entries.length} service entries)?`,()=>{S=norm(d);save();$('bIn').value='';renderAll()})});
+
+/* help icons */
+document.addEventListener('click',e=>{const b=e.target.closest('.i');if(!b)return;e.preventDefault();const h=$(b.dataset.h);const on=!h.classList.contains('on');h.classList.toggle('on',on);b.setAttribute('aria-expanded',on)});
+/* dialog */
+let onYes=null;
+function ask(t,yes){onYes=yes||null;$('dlgTx').textContent=t;$('dlgNo').style.display=yes?'':'none';$('dlgYes').textContent=yes?'Yes':'OK';try{$('dlg').showModal()}catch(e){if(yes)yes()}}
+$('dlgNo').addEventListener('click',()=>$('dlg').close());$('dlgYes').addEventListener('click',()=>{$('dlg').close();if(onYes)onYes()});
+
+/* ================= ROUTING ================= */
+const VIEWS=['status','service','log','checks','trip','car'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'status';
+  for(const x of VIEWS)$('v-'+x).classList.toggle('on',x===v);
+  for(const a of $('nav').querySelectorAll('a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+function renderAll(){renderStatus();renderService();renderLog();renderChecks();renderFuel();renderCar();renderTiltSet()}
+$('eDate').value=today();$('uDate').value=today();
+renderAll();route();setStatus(S.updatedAt?'Saved on this device':'New log — nothing saved yet');
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').then(()=>{cloud='works offline';setStatus($('status').textContent.split(' · ')[0])}).catch(()=>{})}catch(e){}
+
+/* ================= ACCOUNT COPY (claude.ai only; app works without it) ================= */
+async function pushCloud(){if(!dbRef)return;if(dbBusy){dbAgain=true;return}dbBusy=true;
+  try{await dbRef.set({json:JSON.stringify(S),updatedAt:S.updatedAt});cloud='copy in your Claude account'}catch(e){cloud='account copy failed — keep backups'}
+  dbBusy=false;setStatus($('status').textContent.split(' · ')[0]);if(dbAgain){dbAgain=false;pushCloud()}}
+(async()=>{if(!window.claude||!claude.use)return;
+  try{const db=await claude.use('db');if(!db)return;dbRef=db.doc('book/main');const snap=await dbRef.get();const R=snap.exists?snap.data():null;
+    if(R&&R.updatedAt>S.updatedAt){S=norm(JSON.parse(R.json));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll();cloud='loaded from your Claude account'}
+    else if(S.updatedAt&&(!R||R.updatedAt<S.updatedAt))await pushCloud();else cloud='copy in your Claude account';
+    $('cloudNote').textContent=' and copied to your Claude account when online';setStatus($('status').textContent.split(' · ')[0])}catch(e){dbRef=null}})();
+}
+</script>
+</body>
+</html>

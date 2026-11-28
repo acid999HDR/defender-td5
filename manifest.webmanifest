@@ -1,0 +1,15 @@
+{
+  "name": "Defender Td5 Log",
+  "short_name": "Defender",
+  "description": "Offline service log, checks and trip tools for a Land Rover Defender 110 Td5",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121314",
+  "theme_color": "#121314",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
