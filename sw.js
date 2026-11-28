@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'td5-v0.6.1';
+const VERSION = 'td5-v0.7';
 const TILES = 'td5-tiles';            // kept across releases
 const MAX_TILES = 4000;               // ~100 MB at most
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'leaflet.js', 'leaflet.css', 'icon-180.png', 'icon-192.png', 'icon-512.png'];

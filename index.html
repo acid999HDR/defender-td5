@@ -107,29 +107,42 @@ dialog.alert{width:270px;border-radius:14px;background:var(--cell);text-align:ce
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--cell);color:var(--ink);padding:10px 16px;border-radius:20px;font-size:15px;box-shadow:0 4px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;white-space:nowrap}
 .toast.on{opacity:1}
 .spec .v{white-space:normal;max-width:60%}
-/* trip split */
-.split{display:grid;gap:12px;margin:8px 16px 0}.split .list{margin:0}
-.mapwrap{position:relative;height:44vh;min-height:250px;border-radius:12px;overflow:hidden;background:var(--fill)}
+/* trip: drive view fills the screen */
+main:has(#v-trip.on){max-width:none}
+.drive{position:relative;display:flex;flex-direction:column;gap:10px;padding:8px 10px 0;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 74px);min-height:420px}
+.mapwrap{position:relative;flex:1;border-radius:16px;overflow:hidden;background:light-dark(#e8e8e3,#141615)}
 #map{position:absolute;inset:0;background:light-dark(#e8e8e3,#141615)}
 .leaflet-container{background:light-dark(#e8e8e3,#141615)!important;font:inherit}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.55)}}
-:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.55)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #map.l-topo .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.55)}:root:not([data-theme=light]) #map.l-street .leaflet-tile-pane{filter:brightness(.55) contrast(1.25) saturate(.75)}}
+:root[data-theme=dark] #map.l-topo .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.55)}:root[data-theme=dark] #map.l-street .leaflet-tile-pane{filter:brightness(.55) contrast(1.25) saturate(.75)}
 .me-halo{transform-origin:22px 22px;animation:halo 2.4s ease-out infinite}
 @keyframes halo{0%{transform:scale(.5);opacity:.55}100%{transform:scale(1.25);opacity:0}}
 @media(prefers-reduced-motion:reduce){.me-halo{animation:none;opacity:.2}}
-.mapbtns{position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:8px}
-.mb{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:.5px solid rgba(255,255,255,.12);background:var(--bar);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);font:600 12px -apple-system,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center}
+.glass{background:var(--bar);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:.5px solid rgba(255,255,255,.12);box-shadow:0 2px 8px rgba(0,0,0,.3);color:var(--ink)}
+.mb{min-width:44px;height:44px;padding:0 14px;border-radius:22px;font:600 14px -apple-system,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .mb.on{color:var(--or)}
-.mapmsg{position:absolute;left:10px;right:66px;bottom:22px;z-index:500;background:var(--bar);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:8px 12px;border-radius:10px;font-size:13px}
+.mtl{position:absolute;left:10px;top:10px;z-index:500}.mtr{position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:8px}
+#tStart.go{background:var(--or);color:#000;border-color:transparent}
+.livedot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.chip{position:absolute;left:10px;bottom:10px;z-index:500;border-radius:12px;padding:7px 11px;text-align:left;font:inherit;cursor:pointer;max-width:calc(100% - 120px)}
+.chip b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.chip span{display:block;font-size:12px;color:var(--mut)}
+.mapmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:500;padding:10px 14px;border-radius:12px;font-size:14px;text-align:center;max-width:80%}
 .leaflet-control-attribution{font-size:9px!important;background:var(--bar)!important;color:var(--mut)!important;border-radius:8px 0 0 0;padding:1px 6px!important}.leaflet-control-attribution a{color:var(--mut)!important}
-.tiltbox .gauges{padding:8px 8px 6px}.tiltbox .g .fig{height:84px}.tiltbox .g svg{max-height:78px}.tiltbox .g b{font-size:30px}
-@media (orientation:landscape) and (max-height:520px){
-  #v-trip .top{padding-top:6px}#v-trip h1{font-size:22px}
-  .split{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
-  .mapwrap{height:calc(100vh - 118px - env(safe-area-inset-bottom));min-height:200px}
-  .tiltbox .g .fig{height:62px}.tiltbox .g svg{max-height:58px}.tiltbox .g b{font-size:24px}.tiltbox .row{min-height:40px;padding:7px 14px}
+.tilt{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--cell);border-radius:16px;padding:12px 8px 10px;flex:none}
+.tg{text-align:center;display:grid;justify-items:center;align-content:start;gap:2px}
+.tg .fig{height:64px;width:100%;display:grid;place-items:center;overflow:hidden}.tg svg{max-height:58px;width:auto;color:var(--ink)}
+.tg b{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tg span{font-size:13px;color:var(--mut)}
+.tilt.warn .tg b{color:var(--or)}
+.tset{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:18px;border:0;background:var(--fill);color:var(--mut);display:grid;place-items:center;cursor:pointer}
+.tstate{position:absolute;left:12px;top:10px;font-size:12px;color:var(--mut)}
+.tiltcar{transition:transform .2s linear}
+@media (orientation:landscape) and (max-height:560px){
+  .drive{flex-direction:row;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 72px);min-height:0;padding-top:6px}
+  .tilt{grid-template-columns:1fr;grid-template-rows:1fr 1fr;width:min(34%,300px);padding:34px 8px 8px;align-content:center}
+  .tg .fig{height:56px}.tg svg{max-height:50px}.tg b{font-size:40px}
 }
-
 </style>
 </head>
 <body>
@@ -146,6 +159,7 @@ dialog.alert{width:270px;border-radius:14px;background:var(--cell);text-align:ce
     </div>
   </div>
   <div class="foot">Service readiness: the share of Land Rover's scheduled jobs that are up to date.</div>
+  <div class="list" id="startCard" style="margin-top:22px" hidden><button class="row chev" id="startBtn"><span class="main"><span class="t act">Start here: log your last service</span><span class="s">Copy it from the receipt or service book. Every job you tick stops showing as "no record".</span></span></button></div>
   <div class="list" style="margin-top:22px">
     <button class="row chev" id="odoRow"><span class="main"><span class="t">Odometer</span><span class="s" id="odoDate"></span></span><span class="v" id="odoShow">Add</span></button>
     <a class="row chev" href="#trip" style="text-decoration:none"><span class="main"><span class="t">Fuel range</span></span><span class="v" id="rangeShow">—</span></a>
@@ -179,28 +193,25 @@ dialog.alert{width:270px;border-radius:14px;background:var(--cell);text-align:ce
 
 <!-- TRIP -->
 <section id="v-trip">
-  <div class="top"><h1>Trip</h1><button class="hb" id="tStart">Start</button></div>
-  <div class="split">
+  <div class="drive">
     <div class="mapwrap">
-      <div id="map" role="application" aria-label="Map"></div>
-      <div class="mapbtns">
-        <button class="mb" id="mLayer" aria-label="Switch map style">Topo</button>
-        <button class="mb on" id="mFollow" aria-label="Follow my position"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
+      <div id="map" class="l-topo" role="application" aria-label="Map"></div>
+      <div class="mtl"><button class="mb glass go" id="tStart">Start</button></div>
+      <div class="mtr">
+        <button class="mb glass" id="mLayer" aria-label="Switch map style">Topo</button>
+        <button class="mb glass on" id="mFollow" aria-label="Follow my position"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
       </div>
-      <div class="mapmsg" id="mapMsg">Tap Start to show where you are.</div>
+      <button class="chip glass" id="pCopy" hidden><b id="posTx"></b><span id="posState"></span></button>
+      <div class="mapmsg glass" id="mapMsg">Tap Start for map position, tilt and screen-on.</div>
     </div>
-    <div class="list tiltbox">
-      <div class="gauges" id="gauges">
-        <div class="g"><div class="fig" id="gRoll"></div><b id="vRoll">—</b><span>Side tilt</span></div>
-        <div class="g"><div class="fig" id="gPitch"></div><b id="vPitch">—</b><span>Nose up/down</span></div>
-      </div>
-      <button class="row" id="tZero"><span class="main act">Zero on level ground</span><span class="v" id="tiltState">Off</span></button>
-      <button class="row chev" id="tSet"><span class="main">Tilt settings</span><span class="v" id="tSetV"></span></button>
-      <button class="row" id="pCopy"><span class="main"><span class="t" id="posTx">No position yet</span><span class="s" id="posState">Coordinates for rescue services</span></span><span class="v act">Copy</span></button>
+    <div class="tilt" id="gauges">
+      <span class="tstate" id="tiltState">Tilt off</span>
+      <button class="tset" id="tSet" aria-label="Tilt settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <div class="tg"><div class="fig" id="gRoll"></div><b id="vRoll">—</b><span id="lRoll">Side tilt</span></div>
+      <div class="tg"><div class="fig" id="gPitch"></div><b id="vPitch">—</b><span id="lPitch">Nose up / down</span></div>
     </div>
   </div>
-  <div class="foot" id="wakeTx" style="color:var(--or)"></div>
-  <div class="foot" id="tiltFoot">Mount the phone firmly, park on level ground, then zero. Land Rover gives no tipping angle for the 110 — the 45° in the manual is climbing ability, not a side-slope limit. GPS works without mobile signal; map areas you have viewed with signal stay on the phone.</div>
+  <div class="foot" id="wakeTx" style="color:var(--or);margin-top:14px"></div>
 
   <div class="sh">Fuel</div>
   <div class="list">
@@ -238,7 +249,7 @@ dialog.alert{width:270px;border-radius:14px;background:var(--cell);text-align:ce
     <button class="row" id="bImport"><span class="main act">Restore from backup</span></button>
   </div>
   <div class="foot">Your log lives only on this phone. Deleting the app deletes it. Share a backup to Files or Notes after every service.</div>
-  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.6.1</span></div>
+  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.7</span></div>
 </section>
 </main>
 
@@ -292,7 +303,9 @@ dialog.alert{width:270px;border-radius:14px;background:var(--cell);text-align:ce
 </dialog>
 
 <dialog class="sheet" id="dTilt"><form method="dialog">
-  <div class="shh"><span></span><b>Tilt settings</b><button class="hb" value="ok">Done</button></div>
+  <div class="shh"><span></span><b>Tilt</b><button class="hb" value="ok">Done</button></div>
+  <button type="button" class="btn" id="tZero" style="margin-top:18px">Zero on level ground</button>
+  <div class="foot" id="tiltFoot">Park on level ground with the phone firmly mounted, then zero. Land Rover gives no tipping angle for the 110 — the 45° in the manual is climbing ability, not a side-slope limit.</div>
   <div class="sh">Phone mount</div>
   <div class="seg" id="tMount" style="margin-top:0"><button type="button" data-m="up">Upright, facing me</button><button type="button" data-m="flat">Flat, top forward</button></div>
   <div class="list" style="margin-top:22px">
@@ -449,11 +462,12 @@ function renderStatus(){
   $('score').innerHTML=sc+'<small>%</small>';$('ringArc').setAttribute('stroke-dasharray',`${(sc/100*326.7).toFixed(1)} 327`);
   const bad=act.filter(r=>CRIT.includes(r.it.id)&&(r.st==='over'||r.st==='none'));
   $('verdict').textContent=bad.length?'Not trip ready':'Trip ready';$('verdict').className='verdict'+(bad.length?' bad':'');
-  $('verdictSub').textContent=bad.length?`${bad.length} safety-related job${bad.length>1?'s':''} overdue or without record.`:'By the schedule. Still do the before-trip checks.';
+  $('verdictSub').textContent=!S.entries.length?'No service history entered yet.':bad.length?`${bad.length} safety-related job${bad.length>1?'s':''} overdue or without record.`:'By the schedule. Still do the before-trip checks.';
   $('odoShow').textContent=S.odo.km!=null?fmt(S.odo.km)+' km':'Add';$('odoDate').textContent=S.odo.date?'Updated '+S.odo.date:'Needed to count kilometres';
   const att=act.filter(r=>r.st!=='ok').slice(0,4);
   $('nextUp').innerHTML=att.length?att.map(jobRow).join(''):'<div class="row static"><span class="main">Nothing due</span></div>';
-  const n=act.filter(r=>r.st==='over'||r.st==='none').length;$('badge').hidden=!n;$('badge').textContent=n;
+  const n=act.filter(r=>r.st==='over').length;$('badge').hidden=!n;$('badge').textContent=n;
+  $('startCard').hidden=S.entries.length>0;
   $('carSub').textContent=['110 Td5 · 2005',S.car.reg&&S.car.reg.toUpperCase()].filter(Boolean).join(' · ');
   const f=fuelStats();$('rangeShow').textContent=f.range?'~'+fmt(Math.round(f.range/10)*10)+' km':'Log fill-ups';
 }
@@ -483,7 +497,7 @@ function renderTrip(){
   const l=[...S.fuel].sort((a,b)=>b.km-a.km).slice(0,6);
   $('fuelList').innerHTML=l.map(x=>`<button class="row" data-fdel="${esc(x.id)}"><span class="main"><span class="t">${esc(x.date)}</span><span class="s">${fmt(x.km)} km</span></span><span class="v">${x.l.toFixed(1)} L${x.full?'':' · part'}</span></button>`).join('');
   $('fuelList').hidden=!l.length;
-  $('tSetV').textContent=(S.tilt.mount==='up'?'Upright':'Flat')+(S.tilt.warn?` · warn ${S.tilt.warn}°`:'');
+  
 }
 function renderCar(){
   for(const [k,f] of [['reg','sReg'],['vin','sVin'],['eng','sEng'],['tyre','sTyre']])if(document.activeElement!==$(f))$(f).value=S.car[k]||'';
@@ -525,7 +539,7 @@ function openLog(id,preset){
   $('logDel').innerHTML=e?'<button type="button" class="btn gray" id="eDel" style="color:var(--red);margin-top:24px">Delete entry</button>':'';
   open('dLog');
 }
-$('addLog').addEventListener('click',()=>openLog(null));
+$('addLog').addEventListener('click',()=>openLog(null));$('startBtn').addEventListener('click',()=>openLog(null));
 $('logDel').addEventListener('click',e=>{if(e.target.id!=='eDel')return;ask('Delete this entry from the service book?','Delete',()=>{S.entries=S.entries.filter(x=>x.id!==editId);save();$('dLog').close();renderAll();toast('Entry deleted')})});
 $('fLog').addEventListener('submit',ev=>{
   const items=[...$('eItems').querySelectorAll('input:checked')].map(i=>i.value);
@@ -563,12 +577,12 @@ function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)ret
 function loop(){
   const A=ang();
   if(A&&S.tilt.r0!=null){let r=wrap(A.r-S.tilt.r0),p=wrap(A.p-S.tilt.p0);if(S.tilt.flipR)r=-r;if(S.tilt.flipP)p=-p;
-    const R=Math.round(r),P=Math.round(p);$('vRoll').textContent=Math.abs(R)+'°'+(R?R>0?' R':' L':'');$('vPitch').textContent=Math.abs(P)+'°'+(P?P>0?' up':' dn':'');
+    const R=Math.round(r),P=Math.round(p);$('vRoll').textContent=Math.abs(R)+'°';$('vPitch').textContent=Math.abs(P)+'°';$('lRoll').textContent=R?(R>0?'Right side low':'Left side low'):'Level';$('lPitch').textContent=P?(P>0?'Nose up':'Nose down'):'Level';
     $('rearCar').style.transform=`rotate(${r.toFixed(1)}deg)`;$('sideCar').style.transform=`rotate(${p.toFixed(1)}deg)`;
     const w=S.tilt.warn;$('gauges').classList.toggle('warn',!!w&&(Math.abs(r)>=w||Math.abs(p)>=w))}
   if(live)requestAnimationFrame(loop);
 }
-$('tZero').addEventListener('click',()=>{const A=ang();if(!A){ask('Start the sensors first.');return}S.tilt.r0=A.r;S.tilt.p0=A.p;save();$('tiltState').textContent='Live';toast('Zeroed')});
+$('tZero').addEventListener('click',()=>{const A=ang();if(!A){ask('Tap Start on the map first, then zero.');return}S.tilt.r0=A.r;S.tilt.p0=A.p;save();$('tiltState').textContent='Tilt live';$('dTilt').close();toast('Zeroed')});
 $('tSet').addEventListener('click',()=>{for(const b of $('tMount').children)b.setAttribute('aria-pressed',b.dataset.m===S.tilt.mount);$('tWarn').value=S.tilt.warn??'';$('tFlipR').checked=S.tilt.flipR;$('tFlipP').checked=S.tilt.flipP;open('dTilt')});
 $('tMount').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m||m===S.tilt.mount)return;S.tilt.mount=m;S.tilt.r0=S.tilt.p0=null;save();for(const b of $('tMount').children)b.setAttribute('aria-pressed',b.dataset.m===m);renderTrip();toast('Mount changed — zero again')});
 $('tWarn').addEventListener('change',e=>{const v=+e.target.value;S.tilt.warn=v>0?v:null;save();renderTrip()});
@@ -577,18 +591,18 @@ $('tFlipR').addEventListener('change',e=>{S.tilt.flipR=e.target.checked;save()})
 /* ================= START / STOP (motion + GPS together) ================= */
 let running=false,wl=null;
 async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;wakeNote()})}}catch(e){wl=null}wakeNote()}
-function wakeNote(){$('wakeTx').textContent=!running?'':wl?'Screen stays on while Trip is running.':'This iPhone may still dim and lock. While driving: Settings → Display & Brightness → Auto-Lock → Never.'}
+function wakeNote(){if(running&&!wl&&!wakeNote.told){wakeNote.told=1;toast('Screen may lock — see note below the map')}$('wakeTx').textContent=!running?'':wl?'Screen stays on while Trip is running.':'This iPhone may still dim and lock. While driving: Settings → Display & Brightness → Auto-Lock → Never.'}
 document.addEventListener('visibilitychange',()=>{if(running&&document.visibilityState==='visible')keepAwake()});
 async function startAll(){
   let motionOk=true;
   try{const E=window.DeviceMotionEvent;if(E&&typeof E.requestPermission==='function'&&await E.requestPermission()!=='granted')throw 0}catch(e){motionOk=false}
-  running=true;$('tStart').textContent='Stop';keepAwake();
+  running=true;$('tStart').innerHTML='<span class="livedot"></span>Stop';$('tStart').classList.remove('go');keepAwake();
   if(motionOk){addEventListener('devicemotion',onMotion);live=true;loop();$('tiltState').textContent='Starting…';
-    setTimeout(()=>{if(!running)return;if(!got){live=false;removeEventListener('devicemotion',onMotion);$('tiltState').textContent='No sensor'}else $('tiltState').textContent=S.tilt.r0==null?'Zero it':'Live'},2000)}
-  else{$('tiltState').textContent='Not allowed';$('tiltFoot').textContent='Motion access was refused. Remove the app from the home screen, add it again, then tap Allow.'}
+    setTimeout(()=>{if(!running)return;if(!got){live=false;removeEventListener('devicemotion',onMotion);$('tiltState').textContent='No motion sensor'}else $('tiltState').textContent=S.tilt.r0==null?'Zero in settings →':'Tilt live'},2000)}
+  else{$('tiltState').textContent='Motion not allowed';toast('Motion access refused');$('tiltFoot').textContent='Motion access was refused. Remove the app from the home screen, add it again, then tap Allow.'}
   startGps();
 }
-function stopAll(){running=false;live=false;if(wl){wl.release().catch(()=>{});wl=null}wakeNote();removeEventListener('devicemotion',onMotion);if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;$('tStart').textContent='Start';$('tiltState').textContent='Off';mapMsg('Paused. Tap Start to continue.')}
+function stopAll(){running=false;live=false;if(wl){wl.release().catch(()=>{});wl=null}wakeNote();removeEventListener('devicemotion',onMotion);if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;$('tStart').textContent='Start';$('tStart').classList.add('go');$('tiltState').textContent='Tilt off';mapMsg('Paused. Tap Start to continue.')}
 $('tStart').addEventListener('click',()=>running?stopAll():startAll());
 
 /* ================= MAP + POSITION ================= */
@@ -601,12 +615,12 @@ function initMap(){
   if(!window.L){mapMsg(window.claude?'The map works in the app installed on your iPhone.':'Map could not load.');return}
   map=L.map('map',{zoomControl:false,attributionControl:true,zoomSnap:.5}).setView([62.5,16],4.5);map.attributionControl.setPrefix(false);
   layers={};for(const k in LAYERS)layers[k]=L.tileLayer(LAYERS[k].url,LAYERS[k].o);
-  const k=S.mapLayer in LAYERS?S.mapLayer:'topo';layers[k].addTo(map);$('mLayer').textContent=LAYERS[k].name;
+  const k=S.mapLayer in LAYERS?S.mapLayer:'topo';layers[k].addTo(map);$('mLayer').textContent=LAYERS[k].name;$('map').classList.remove('l-topo','l-street');$('map').classList.add('l-'+k);
   trail=L.polyline([],{color:getComputedStyle(document.body).getPropertyValue('--or').trim()||'#ff9f0a',weight:4,opacity:.85}).addTo(map);
   map.on('dragstart',()=>{follow=false;$('mFollow').classList.remove('on')});
 }
 $('mLayer').addEventListener('click',()=>{if(!map)return;const cur=S.mapLayer in LAYERS?S.mapLayer:'topo',nx=cur==='topo'?'street':'topo';
-  map.removeLayer(layers[cur]);layers[nx].addTo(map);S.mapLayer=nx;save();$('mLayer').textContent=LAYERS[nx].name});
+  map.removeLayer(layers[cur]);layers[nx].addTo(map);S.mapLayer=nx;save();$('mLayer').textContent=LAYERS[nx].name;$('map').classList.remove('l-'+cur);$('map').classList.add('l-'+nx)});
 $('mFollow').addEventListener('click',()=>{follow=true;$('mFollow').classList.add('on');if(map&&lastPt)map.setView(lastPt,Math.max(map.getZoom(),14))});
 const meIcon=h=>L.divIcon({className:'',iconSize:[44,44],iconAnchor:[22,22],html:`<svg viewBox="0 0 44 44" width="44" height="44" style="overflow:visible"><circle class="me-halo" cx="22" cy="22" r="20" fill="#ff9f0a"/>${h!=null?`<path d="M22 22L12 3a22 22 0 0 1 20 0z" fill="#ff9f0a" opacity=".45" transform="rotate(${Math.round(h)} 22 22)"/>`:''}<circle cx="22" cy="22" r="8.5" fill="#ff9f0a" stroke="#fff" stroke-width="3"/></svg>`});
 function startGps(){
@@ -614,8 +628,8 @@ function startGps(){
   initMap();mapMsg('Finding your position…');
   watchId=navigator.geolocation.watchPosition(p=>{
     const c=p.coords,ll=[c.latitude,c.longitude],moving=c.speed!=null&&c.speed>1.5,h=moving&&c.heading!=null&&!isNaN(c.heading)?c.heading:null;
-    pos=`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;$('posTx').textContent=pos;
-    $('posState').textContent=`±${Math.round(c.accuracy)} m${c.altitude!=null?' · '+Math.round(c.altitude)+' m height':''}${moving?' · '+Math.round(c.speed*3.6)+' km/h':''}`;
+    pos=`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;$('posTx').textContent=pos;$('pCopy').hidden=false;
+    $('posState').textContent=`±${Math.round(c.accuracy)} m${c.altitude!=null?' · '+Math.round(c.altitude)+' m alt':''}${moving?' · '+Math.round(c.speed*3.6)+' km/h':''}`;
     mapMsg('');
     if(map){
       if(!me){me=L.marker(ll,{icon:meIcon(h),interactive:false,keyboard:false}).addTo(map);accC=L.circle(ll,{radius:c.accuracy,color:'#ff9f0a',weight:0,fillOpacity:.12,interactive:false}).addTo(map)}
