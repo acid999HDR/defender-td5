@@ -238,7 +238,7 @@ dialog.alert{width:270px;border-radius:14px;background:var(--cell);text-align:ce
     <button class="row" id="bImport"><span class="main act">Restore from backup</span></button>
   </div>
   <div class="foot">Your log lives only on this phone. Deleting the app deletes it. Share a backup to Files or Notes after every service.</div>
-  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.6</span></div>
+  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.6.1</span></div>
 </section>
 </main>
 
@@ -651,7 +651,12 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
   if(v==='trip'){initMap();if(map)setTimeout(()=>map.invalidateSize(),60)}}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 renderAll();route();
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js')}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})});
+  // A new version took over: reload once, but never in the middle of a Trip
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||reloaded)return;if(running){toast('Update ready — it loads next time you open the app');return}reloaded=true;location.reload()});
+}}catch(e){}
 }
 </script>
 </body>

@@ -1,12 +1,13 @@
 // Offline cache. Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'td5-v0.6';
+const VERSION = 'td5-v0.6.1';
 const TILES = 'td5-tiles';            // kept across releases
 const MAX_TILES = 4000;               // ~100 MB at most
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'leaflet.js', 'leaflet.css', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const TILE_HOSTS = /(^|\.)tile\.opentopomap\.org$|^tile\.openstreetmap\.org$/;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  // cache:'reload' skips the browser's HTTP cache, so a new release never installs old files
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -45,7 +46,7 @@ self.addEventListener('fetch', e => {
   // App files: answer from cache at once (works with no signal), refresh the cache in the background.
   e.respondWith(caches.open(VERSION).then(async c => {
     const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await c.match('index.html') : null);
-    const net = fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => null);
+    const net = fetch(req, { cache: 'no-cache' }).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => null);
     return hit || (await net) || Response.error();
   }));
 });
