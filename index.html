@@ -30,7 +30,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system
   padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(92px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
 main{max-width:640px;margin:0 auto}
 section{display:none}section.on{display:block}
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:14px 16px 6px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:22px 16px 6px}
 h1{font-size:34px;font-weight:700;letter-spacing:.01em;margin:0;line-height:1.1}
 .sub{color:var(--mut);font-size:15px;padding:0 16px}
 .hb{background:none;border:0;color:var(--or);font-size:17px;font-family:inherit;padding:6px 0;min-height:44px;cursor:pointer}
@@ -110,12 +110,18 @@ dialog.alert{width:270px;border-radius:14px;background:var(--cell);text-align:ce
 /* trip split */
 .split{display:grid;gap:12px;margin:8px 16px 0}.split .list{margin:0}
 .mapwrap{position:relative;height:44vh;min-height:250px;border-radius:12px;overflow:hidden;background:var(--fill)}
-#map{position:absolute;inset:0;background:var(--fill)}
+#map{position:absolute;inset:0;background:light-dark(#e8e8e3,#141615)}
+.leaflet-container{background:light-dark(#e8e8e3,#141615)!important;font:inherit}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.55)}}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.55)}
+.me-halo{transform-origin:22px 22px;animation:halo 2.4s ease-out infinite}
+@keyframes halo{0%{transform:scale(.5);opacity:.55}100%{transform:scale(1.25);opacity:0}}
+@media(prefers-reduced-motion:reduce){.me-halo{animation:none;opacity:.2}}
 .mapbtns{position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:8px}
-.mb{width:46px;height:44px;border-radius:10px;border:0;background:var(--bar);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);font:600 12px -apple-system,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center}
+.mb{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:.5px solid rgba(255,255,255,.12);background:var(--bar);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);font:600 12px -apple-system,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center}
 .mb.on{color:var(--or)}
 .mapmsg{position:absolute;left:10px;right:66px;bottom:22px;z-index:500;background:var(--bar);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:8px 12px;border-radius:10px;font-size:13px}
-.leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.7)!important;color:#333!important}
+.leaflet-control-attribution{font-size:9px!important;background:var(--bar)!important;color:var(--mut)!important;border-radius:8px 0 0 0;padding:1px 6px!important}.leaflet-control-attribution a{color:var(--mut)!important}
 .tiltbox .gauges{padding:8px 8px 6px}.tiltbox .g .fig{height:84px}.tiltbox .g svg{max-height:78px}.tiltbox .g b{font-size:30px}
 @media (orientation:landscape) and (max-height:520px){
   #v-trip .top{padding-top:6px}#v-trip h1{font-size:22px}
@@ -193,6 +199,7 @@ dialog.alert{width:270px;border-radius:14px;background:var(--cell);text-align:ce
       <button class="row" id="pCopy"><span class="main"><span class="t" id="posTx">No position yet</span><span class="s" id="posState">Coordinates for rescue services</span></span><span class="v act">Copy</span></button>
     </div>
   </div>
+  <div class="foot" id="wakeTx" style="color:var(--or)"></div>
   <div class="foot" id="tiltFoot">Mount the phone firmly, park on level ground, then zero. Land Rover gives no tipping angle for the 110 — the 45° in the manual is climbing ability, not a side-slope limit. GPS works without mobile signal; map areas you have viewed with signal stay on the phone.</div>
 
   <div class="sh">Fuel</div>
@@ -231,7 +238,7 @@ dialog.alert{width:270px;border-radius:14px;background:var(--cell);text-align:ce
     <button class="row" id="bImport"><span class="main act">Restore from backup</span></button>
   </div>
   <div class="foot">Your log lives only on this phone. Deleting the app deletes it. Share a backup to Files or Notes after every service.</div>
-  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.5</span></div>
+  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.6</span></div>
 </section>
 </main>
 
@@ -568,28 +575,31 @@ $('tWarn').addEventListener('change',e=>{const v=+e.target.value;S.tilt.warn=v>0
 $('tFlipR').addEventListener('change',e=>{S.tilt.flipR=e.target.checked;save()});$('tFlipP').addEventListener('change',e=>{S.tilt.flipP=e.target.checked;save()});
 
 /* ================= START / STOP (motion + GPS together) ================= */
-let running=false;
+let running=false,wl=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;wakeNote()})}}catch(e){wl=null}wakeNote()}
+function wakeNote(){$('wakeTx').textContent=!running?'':wl?'Screen stays on while Trip is running.':'This iPhone may still dim and lock. While driving: Settings → Display & Brightness → Auto-Lock → Never.'}
+document.addEventListener('visibilitychange',()=>{if(running&&document.visibilityState==='visible')keepAwake()});
 async function startAll(){
   let motionOk=true;
   try{const E=window.DeviceMotionEvent;if(E&&typeof E.requestPermission==='function'&&await E.requestPermission()!=='granted')throw 0}catch(e){motionOk=false}
-  running=true;$('tStart').textContent='Stop';
+  running=true;$('tStart').textContent='Stop';keepAwake();
   if(motionOk){addEventListener('devicemotion',onMotion);live=true;loop();$('tiltState').textContent='Starting…';
     setTimeout(()=>{if(!running)return;if(!got){live=false;removeEventListener('devicemotion',onMotion);$('tiltState').textContent='No sensor'}else $('tiltState').textContent=S.tilt.r0==null?'Zero it':'Live'},2000)}
   else{$('tiltState').textContent='Not allowed';$('tiltFoot').textContent='Motion access was refused. Remove the app from the home screen, add it again, then tap Allow.'}
   startGps();
 }
-function stopAll(){running=false;live=false;removeEventListener('devicemotion',onMotion);if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;$('tStart').textContent='Start';$('tiltState').textContent='Off';mapMsg('Paused. Tap Start to continue.')}
+function stopAll(){running=false;live=false;if(wl){wl.release().catch(()=>{});wl=null}wakeNote();removeEventListener('devicemotion',onMotion);if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;$('tStart').textContent='Start';$('tiltState').textContent='Off';mapMsg('Paused. Tap Start to continue.')}
 $('tStart').addEventListener('click',()=>running?stopAll():startAll());
 
 /* ================= MAP + POSITION ================= */
 let map=null,layers=null,me=null,accC=null,trail=null,follow=true,watchId=null,pos='',lastPt=null,firstFix=true;
-const LAYERS={topo:{name:'Topo',url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',o:{subdomains:'abc',maxZoom:17,attribution:'© OpenStreetMap · SRTM · OpenTopoMap (CC-BY-SA)'}},
+const LAYERS={topo:{name:'Topo',url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',o:{subdomains:'abc',maxZoom:17,attribution:'© OpenStreetMap · OpenTopoMap'}},
   street:{name:'Street',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',o:{maxZoom:19,attribution:'© OpenStreetMap'}}};
 function mapMsg(t){$('mapMsg').textContent=t;$('mapMsg').hidden=!t}
 function initMap(){
   if(map)return;
   if(!window.L){mapMsg(window.claude?'The map works in the app installed on your iPhone.':'Map could not load.');return}
-  map=L.map('map',{zoomControl:false,attributionControl:true,zoomSnap:.5}).setView([62.5,16],4.5);
+  map=L.map('map',{zoomControl:false,attributionControl:true,zoomSnap:.5}).setView([62.5,16],4.5);map.attributionControl.setPrefix(false);
   layers={};for(const k in LAYERS)layers[k]=L.tileLayer(LAYERS[k].url,LAYERS[k].o);
   const k=S.mapLayer in LAYERS?S.mapLayer:'topo';layers[k].addTo(map);$('mLayer').textContent=LAYERS[k].name;
   trail=L.polyline([],{color:getComputedStyle(document.body).getPropertyValue('--or').trim()||'#ff9f0a',weight:4,opacity:.85}).addTo(map);
@@ -598,7 +608,7 @@ function initMap(){
 $('mLayer').addEventListener('click',()=>{if(!map)return;const cur=S.mapLayer in LAYERS?S.mapLayer:'topo',nx=cur==='topo'?'street':'topo';
   map.removeLayer(layers[cur]);layers[nx].addTo(map);S.mapLayer=nx;save();$('mLayer').textContent=LAYERS[nx].name});
 $('mFollow').addEventListener('click',()=>{follow=true;$('mFollow').classList.add('on');if(map&&lastPt)map.setView(lastPt,Math.max(map.getZoom(),14))});
-const meIcon=h=>L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],html:`<svg viewBox="0 0 34 34" width="34" height="34"><circle cx="17" cy="17" r="8" fill="#ff9f0a" stroke="#fff" stroke-width="3"/>${h!=null?`<path d="M17 1l6 9h-12z" fill="#ff9f0a" stroke="#fff" stroke-width="1.5" transform="rotate(${h} 17 17)"/>`:''}</svg>`});
+const meIcon=h=>L.divIcon({className:'',iconSize:[44,44],iconAnchor:[22,22],html:`<svg viewBox="0 0 44 44" width="44" height="44" style="overflow:visible"><circle class="me-halo" cx="22" cy="22" r="20" fill="#ff9f0a"/>${h!=null?`<path d="M22 22L12 3a22 22 0 0 1 20 0z" fill="#ff9f0a" opacity=".45" transform="rotate(${Math.round(h)} 22 22)"/>`:''}<circle cx="22" cy="22" r="8.5" fill="#ff9f0a" stroke="#fff" stroke-width="3"/></svg>`});
 function startGps(){
   if(!navigator.geolocation){mapMsg('Location is not available here.');return}
   initMap();mapMsg('Finding your position…');
@@ -608,7 +618,7 @@ function startGps(){
     $('posState').textContent=`±${Math.round(c.accuracy)} m${c.altitude!=null?' · '+Math.round(c.altitude)+' m height':''}${moving?' · '+Math.round(c.speed*3.6)+' km/h':''}`;
     mapMsg('');
     if(map){
-      if(!me){me=L.marker(ll,{icon:meIcon(h),interactive:false,keyboard:false}).addTo(map);accC=L.circle(ll,{radius:c.accuracy,color:'#ff9f0a',weight:1,fillOpacity:.08,interactive:false}).addTo(map)}
+      if(!me){me=L.marker(ll,{icon:meIcon(h),interactive:false,keyboard:false}).addTo(map);accC=L.circle(ll,{radius:c.accuracy,color:'#ff9f0a',weight:0,fillOpacity:.12,interactive:false}).addTo(map)}
       else{me.setLatLng(ll);me.setIcon(meIcon(h));accC.setLatLng(ll).setRadius(c.accuracy)}
       if(c.accuracy<50&&(!lastPt||map.distance(lastPt,ll)>8))trail.addLatLng(ll);
       if(follow)firstFix?map.setView(ll,15):map.panTo(ll,{animate:true});firstFix=false;
