@@ -7,18 +7,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Defender">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#070a08">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Defender Td5 Log</title>
 <link rel="stylesheet" href="leaflet.css">
 <script src="leaflet.js"></script>
 <style>
-/* VOICE: a native iOS utility — quiet, exact, every number sourced
-   IDEA: Settings-app grouped lists + one instrument ring; the check sheet, made tappable
-   PICTURE: readiness ring on Status; the 110 line drawing only where it moves (tilt)
-   COLOUR: black / iOS greys, system orange for action and progress, red only for overdue
-   TYPE: SF Pro (system), iOS text styles; LAYOUT: large titles, inset lists, tab bar, bottom sheets */
+/* VOICE: field equipment — terse, exact, readable in a moving car; every number sourced
+   IDEA: a vehicle mission display: chamfered instrument panels, night-vision map, dial inclinometers
+   PICTURE: NV-green map with the 110 and two tilt dials; readiness as a ticked dial on Status
+   COLOUR: near-black olive, phosphor green = OK/action, amber = due soon/warning, red = overdue
+   TYPE: SF Mono for labels and readouts, SF Pro for body text; LAYOUT: iOS structure, tab bar, sheets */
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f2f7,#000);--cell:light-dark(#fff,#1c1c1e);--fill:light-dark(#e9e9ee,#2c2c2e);--ink:light-dark(#000,#fff);
 --mut:light-dark(#6c6c70,#8e8e93);--sep:light-dark(#c6c6c8,#38383a);--or:light-dark(#e8730c,#ff9f0a);--red:light-dark(#ff3b30,#ff453a);--gray:#8e8e93;
@@ -113,8 +113,6 @@ main:has(#v-trip.on){max-width:none}
 .mapwrap{position:relative;flex:1;border-radius:16px;overflow:hidden;background:light-dark(#e8e8e3,#141615)}
 #map{position:absolute;inset:0;background:light-dark(#e8e8e3,#141615)}
 .leaflet-container{background:light-dark(#e8e8e3,#141615)!important;font:inherit}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #map.l-topo .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.55)}:root:not([data-theme=light]) #map.l-street .leaflet-tile-pane{filter:brightness(.55) contrast(1.25) saturate(.75)}}
-:root[data-theme=dark] #map.l-topo .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.85) saturate(.55)}:root[data-theme=dark] #map.l-street .leaflet-tile-pane{filter:brightness(.55) contrast(1.25) saturate(.75)}
 .me-halo{transform-origin:22px 22px;animation:halo 2.4s ease-out infinite}
 @keyframes halo{0%{transform:scale(.5);opacity:.55}100%{transform:scale(1.25);opacity:0}}
 @media(prefers-reduced-motion:reduce){.me-halo{animation:none;opacity:.2}}
@@ -143,6 +141,73 @@ main:has(#v-trip.on){max-width:none}
   .tilt{grid-template-columns:1fr;grid-template-rows:1fr 1fr;width:min(34%,300px);padding:34px 8px 8px;align-content:center}
   .tg .fig{height:56px}.tg svg{max-height:50px}.tg b{font-size:40px}
 }
+
+/* ===== TACTICAL THEME (overrides) ===== */
+:root{color-scheme:dark;--bg:#070a08;--cell:#0e1410;--fill:#17211a;--ink:#dae8d6;--mut:#7b9080;--sep:#253429;--or:#7dffa0;--amb:#ffb02e;--red:#ff4b3a;--gray:#56685a;
+--bar:rgba(7,10,8,.9);--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;--cut:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+html,body{background-color:var(--bg)}
+body{background-image:linear-gradient(rgba(125,255,160,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(125,255,160,.035) 1px,transparent 1px);background-size:24px 24px;background-attachment:fixed}
+h1{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:26px}
+.sub{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.sh{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--or);font-weight:600}.sh::before{content:"// ";color:var(--gray)}
+.foot{font-size:12.5px}
+.list{border-radius:0;border:1px solid var(--sep);clip-path:var(--cut)}
+.row .v{font-family:var(--mono);font-size:15px}
+.dot{border-radius:1px;width:8px;height:8px}.d-soon{background:var(--amb)}.d-ok{background:var(--or);opacity:.7}
+.v.or{color:var(--amb)}.l-soon i{background:var(--amb)}
+.life{height:4px;border-radius:0;background:repeating-linear-gradient(90deg,var(--fill) 0 6px,transparent 6px 8px)}
+.life i{border-radius:0;background:var(--or);opacity:.75;-webkit-mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px);mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px)}
+.l-over i,.l-none i{background:var(--red);opacity:1}
+.ring b{font-family:var(--mono);font-weight:600}.ring circle:first-child{stroke-dasharray:2 4;stroke:var(--sep)}
+.ring svg{filter:drop-shadow(0 0 6px rgba(125,255,160,.25))}
+.verdict{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:15px;color:var(--or)}.verdict.bad{color:var(--red)}
+.seg{border-radius:0;border:1px solid var(--sep);background:transparent;padding:0;gap:0}
+.seg button{border-radius:0;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:11px;color:var(--mut);min-height:36px}
+.seg button+button{border-left:1px solid var(--sep)}
+.seg button[aria-pressed=true]{background:var(--fill);color:var(--or);box-shadow:inset 0 -2px 0 var(--or)}
+input.sw{border-radius:2px;border:1px solid var(--sep);width:50px;height:28px}
+input.sw::after{border-radius:1px;background:var(--mut);top:3px;left:3px;width:20px;height:20px;box-shadow:none}
+input.sw:checked{background:rgba(125,255,160,.18);border-color:var(--or)}input.sw:checked::after{background:var(--or);transform:translateX(22px)}
+input.cc{border-radius:2px;border-color:var(--gray)}input.cc:checked{background:var(--or);border-color:var(--or)}input.cc:checked::after{border-color:#000}
+.info{border-radius:2px;font:600 12px/19px var(--mono);font-style:normal}
+.btn{border-radius:0;clip-path:var(--cut);font-family:var(--mono);text-transform:uppercase;letter-spacing:.1em;font-size:15px}
+.btn.gray{background:var(--fill)}
+.hb{font-family:var(--mono);text-transform:uppercase;font-size:14px;letter-spacing:.08em}.hb.plus{font-family:inherit;font-size:30px}
+nav{border-top:1px solid var(--sep)}
+nav a{font:600 9px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+nav a[aria-current=page]{color:var(--or);text-shadow:0 0 8px rgba(125,255,160,.55)}
+nav a[aria-current=page]::before{content:"";position:absolute;top:-7px;left:30%;right:30%;height:2px;background:var(--or);box-shadow:0 0 8px var(--or)}
+.badge{border-radius:2px;font-family:var(--mono)}
+dialog.sheet{border-radius:0;border-top:1px solid var(--or)}
+.shh{border-bottom:1px solid var(--sep)}.shh b{font-family:var(--mono);text-transform:uppercase;letter-spacing:.1em;font-size:14px}
+dialog.alert{border-radius:0;border:1px solid var(--sep)}.alert .ab button{font-family:var(--mono);text-transform:uppercase;font-size:14px}
+.toast{border-radius:0;border:1px solid var(--or);font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+/* trip */
+#map,.mapwrap,.leaflet-container{background:#050805!important}
+#map.l-topo .leaflet-tile-pane{filter:invert(1) grayscale(1) brightness(.75) contrast(1.2) sepia(1) hue-rotate(60deg) saturate(2.2)}
+#map.l-street .leaflet-tile-pane{filter:brightness(.48) contrast(1.35) saturate(.55) sepia(.5) hue-rotate(35deg)}
+.mapwrap{border-radius:0;border:1px solid var(--sep);clip-path:var(--cut)}
+.mapwrap::after{content:"";position:absolute;inset:6px;z-index:450;pointer-events:none;--c:rgba(125,255,160,.7);
+  background:linear-gradient(var(--c),var(--c)) 0 0/18px 1.5px,linear-gradient(var(--c),var(--c)) 0 0/1.5px 18px,
+  linear-gradient(var(--c),var(--c)) 100% 0/18px 1.5px,linear-gradient(var(--c),var(--c)) 100% 0/1.5px 18px,
+  linear-gradient(var(--c),var(--c)) 0 100%/18px 1.5px,linear-gradient(var(--c),var(--c)) 0 100%/1.5px 18px,
+  linear-gradient(var(--c),var(--c)) 100% 100%/18px 1.5px,linear-gradient(var(--c),var(--c)) 100% 100%/1.5px 18px;background-repeat:no-repeat}
+.glass{background:rgba(7,10,8,.84);border:1px solid rgba(125,255,160,.35);box-shadow:none}
+.mb{border-radius:2px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.1em}
+#tStart.go{background:var(--or);color:#000;border-color:var(--or)}
+.chip{border-radius:2px}.chip b{font:600 14px var(--mono)}.chip span{font:11px var(--mono);letter-spacing:.04em}
+.mapmsg{border-radius:2px;font:12px var(--mono);text-transform:uppercase;letter-spacing:.06em;line-height:1.5}
+.leaflet-control-attribution{border-radius:0!important;font-family:var(--mono)!important}
+.tilt{border-radius:0;border:1px solid var(--sep);clip-path:var(--cut);padding-top:14px}
+.tg .fig{position:relative;width:104px;height:104px}
+.tg .dial{position:absolute;inset:0;width:100%;height:100%;max-height:none!important}
+.tg .tiltcar{position:relative;z-index:1}
+.tg b{font-family:var(--mono);font-weight:600;font-size:40px;letter-spacing:-.03em}
+.tg span{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.1em}
+.tilt.warn .tg b{color:var(--amb)}.tilt.warn .dial .idx{fill:var(--amb)}
+.tstate{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--or)}
+.tset{border-radius:2px;border:1px solid var(--sep);background:transparent}
+@media (orientation:landscape) and (max-height:560px){.tg .fig{width:88px;height:88px}.tg b{font-size:34px}}
 </style>
 </head>
 <body>
@@ -249,7 +314,7 @@ main:has(#v-trip.on){max-width:none}
     <button class="row" id="bImport"><span class="main act">Restore from backup</span></button>
   </div>
   <div class="foot">Your log lives only on this phone. Deleting the app deletes it. Share a backup to Files or Notes after every service.</div>
-  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.7</span></div>
+  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.8</span></div>
 </section>
 </main>
 
@@ -568,8 +633,11 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');i
 /* ================= TILT ================= */
 const carSide=`<svg viewBox="0 0 460 210" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M24 140V102q0-6 6-6L148 90 160 40H428q6 0 6 6V140H398V124q0-6-6-6H328q-6 0-6 6V140H143V124q0-6-6-6H73q-6 0-6 6V140Z"/><path d="M150 92H434"/><rect x="166" y="52" width="62" height="34" rx="3"/><rect x="242" y="52" width="62" height="34" rx="3"/><rect x="316" y="52" width="108" height="34" rx="3"/><g stroke="var(--or)"><circle cx="105" cy="160" r="32"/><circle cx="360" cy="160" r="32"/></g></svg>`;
 const carRear=`<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" aria-hidden="true"><rect x="24" y="140" width="30" height="46" rx="6" stroke="var(--or)"/><rect x="146" y="140" width="30" height="46" rx="6" stroke="var(--or)"/><path d="M30 140V40q0-10 10-10h120q10 0 10 10v100Z"/><rect x="48" y="46" width="104" height="40" rx="4"/><circle cx="100" cy="112" r="20"/></svg>`;
-$('gRoll').innerHTML=`<div class="tiltcar" id="rearCar" style="width:62%;transform-origin:50% 95%">${carRear}</div>`;
-$('gPitch').innerHTML=`<div class="tiltcar" id="sideCar" style="width:100%;transform-origin:50% 90%">${carSide}</div>`;
+const dial=(()=>{let t='';for(let a=0;a<360;a+=10){const maj=a%30===0,r1=maj?40:43,r2=47,rad=(a-90)*Math.PI/180;
+  t+=`<line x1="${(50+r1*Math.cos(rad)).toFixed(1)}" y1="${(50+r1*Math.sin(rad)).toFixed(1)}" x2="${(50+r2*Math.cos(rad)).toFixed(1)}" y2="${(50+r2*Math.sin(rad)).toFixed(1)}" stroke="${maj?'#7dffa0':'#3a4d3f'}" stroke-width="${maj?1.6:1}"/>`}
+  return `<svg class="dial" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="none" stroke="#253429"/><circle cx="50" cy="50" r="34" fill="none" stroke="#1b281f" stroke-dasharray="1 3"/>${t}<line x1="8" y1="50" x2="92" y2="50" stroke="#253429" stroke-dasharray="2 3"/><path class="idx" d="M50 1l4 7h-8z" fill="#7dffa0"/></svg>`})();
+$('gRoll').innerHTML=dial+`<div class="tiltcar" id="rearCar" style="width:46%;transform-origin:50% 50%">${carRear}</div>`;
+$('gPitch').innerHTML=dial+`<div class="tiltcar" id="sideCar" style="width:72%;transform-origin:50% 50%">${carSide}</div>`;
 let g=null,live=false,got=false;
 const ang=()=>{if(!g)return null;const up=S.tilt.mount==='up',d=Math.PI/180;return{r:(up?Math.atan2(g.x,g.y):Math.atan2(g.x,g.z))/d,p:(up?Math.atan2(g.z,g.y):Math.atan2(g.y,g.z))/d}};
 const wrap=a=>((a+540)%360)-180;
