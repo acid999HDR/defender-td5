@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'td5-v0.3';
+const VERSION = 'td5-v0.4';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -12,21 +12,10 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
+// Answer from cache at once (works with no signal), refresh the cache in the background.
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  // Google Fonts: cache-first, so the type still looks right offline
-  if (url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com')) {
-    e.respondWith(caches.open(VERSION).then(async c => {
-      const hit = await c.match(req);
-      if (hit) return hit;
-      try { const res = await fetch(req); c.put(req, res.clone()); return res; } catch (_) { return hit || Response.error(); }
-    }));
-    return;
-  }
-  if (url.origin !== location.origin) return;
-  // App files: answer from cache at once (works with no signal), refresh the cache in the background
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(caches.open(VERSION).then(async c => {
     const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await c.match('index.html') : null);
     const net = fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => null);
