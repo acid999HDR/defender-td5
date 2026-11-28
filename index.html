@@ -314,7 +314,7 @@ dialog.alert{border-radius:0;border:1px solid var(--sep)}.alert .ab button{font-
     <button class="row" id="bImport"><span class="main act">Restore from backup</span></button>
   </div>
   <div class="foot">Your log lives only on this phone. Deleting the app deletes it. Share a backup to Files or Notes after every service.</div>
-  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.8</span></div>
+  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.8.1</span></div>
 </section>
 </main>
 
@@ -493,8 +493,9 @@ let sv='due',ck=0,editId=null,jobId=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('sv-SE');
-const today=()=>new Date().toISOString().slice(0,10);
-const addMo=(d,m)=>{const x=new Date(d+'T12:00:00');x.setMonth(x.getMonth()+m);return x.toISOString().slice(0,10)};
+const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const addMo=(d,m)=>{const x=new Date(d+'T12:00:00');x.setMonth(x.getMonth()+m);return iso(x)};
 const days=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
 function save(){S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save — share a backup now')}}
@@ -733,6 +734,7 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
   if(v==='trip'){initMap();if(map)setTimeout(()=>map.invalidateSize(),60)}}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 renderAll();route();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})});
