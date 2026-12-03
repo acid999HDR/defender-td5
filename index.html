@@ -208,6 +208,33 @@ dialog.alert{border-radius:0;border:1px solid var(--sep)}.alert .ab button{font-
 .tstate{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.12em;color:var(--or)}
 .tset{border-radius:2px;border:1px solid var(--sep);background:transparent}
 @media (orientation:landscape) and (max-height:560px){.tg .fig{width:88px;height:88px}.tg b{font-size:34px}}
+/* v0.9 readout: speed + trip, tilt animated in JS */
+.tiltcar,.tg .tiltcar{transition:none!important;will-change:transform}
+.side{display:flex;flex-direction:column;gap:10px;flex:none}
+.rd{display:grid;grid-template-columns:1.2fr 1fr;background:var(--cell);border:1px solid var(--sep);clip-path:var(--cut)}
+.rc{position:relative;padding:12px 12px 10px;min-width:0}
+.rc+.rc{border-left:1px solid var(--sep)}
+.rl{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--or)}
+.big{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+.big b{font:600 68px/1 var(--mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.big.sm b{font-size:44px;letter-spacing:-.04em}
+.big i{font:600 12px var(--mono);font-style:normal;text-transform:uppercase;letter-spacing:.12em;color:var(--mut)}
+.pos{display:block;width:100%;border:0;background:none;padding:6px 0 0;margin:0;text-align:left;color:var(--ink);font:600 13px/1.4 var(--mono);cursor:pointer;font-variant-numeric:tabular-nums}
+.pos span{display:block;white-space:nowrap}.pos small,.rs2{display:block;font:11px/1.4 var(--mono);color:var(--mut);letter-spacing:.02em}
+.rs2{margin-top:6px}
+.rd .tset{top:8px;right:8px}
+.rd.stale .big b{color:var(--mut)}
+.tilt.moving .tg b,.tilt.moving .tiltcar{opacity:.45}
+.tilt{padding-top:30px}
+@media (max-height:740px) and (orientation:portrait){.big b{font-size:56px}.big.sm b{font-size:38px}.tg .fig{width:84px;height:84px}.tg b{font-size:34px}}
+@media (orientation:landscape) and (max-height:560px){
+  .side{width:min(44%,380px);justify-content:center}
+  .tilt{width:auto;grid-template-columns:1fr 1fr;grid-template-rows:none;padding:24px 6px 6px;align-content:start}
+  .rc{padding:8px 10px}
+  .big b{font-size:44px}.big.sm b{font-size:30px}
+  .pos{font-size:11.5px;padding-top:3px}.pos small,.rs2{font-size:10px}
+  .tg .fig{width:70px;height:70px}.tg b{font-size:28px}.tg span{font-size:9.5px;letter-spacing:.06em}
+}
 </style>
 </head>
 <body>
@@ -266,8 +293,21 @@ dialog.alert{border-radius:0;border:1px solid var(--sep)}.alert .ab button{font-
         <button class="mb glass" id="mLayer" aria-label="Switch map style">Topo</button>
         <button class="mb glass on" id="mFollow" aria-label="Follow my position"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
       </div>
-      <button class="chip glass" id="pCopy" hidden><b id="posTx"></b><span id="posState"></span></button>
       <div class="mapmsg glass" id="mapMsg">Tap Start for map position, tilt and screen-on.</div>
+    </div>
+    <div class="side">
+    <div class="rd" id="readout">
+      <div class="rc">
+        <span class="rl">Speed</span>
+        <div class="big"><b id="spd">—</b><i>km/h</i></div>
+        <button class="pos" id="pCopy" aria-label="Copy coordinates"><span id="posLat">N —</span><span id="posLon">E —</span><small id="posState">No GPS</small></button>
+      </div>
+      <div class="rc">
+        <span class="rl">Trip</span>
+        <div class="big sm"><b id="tripD">0.00</b><i>mil</i></div>
+        <small class="rs2" id="tripSub"></small>
+        <button class="tset" id="tReset" aria-label="Reset trip distance"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
+      </div>
     </div>
     <div class="tilt" id="gauges">
       <span class="tstate" id="tiltState">Tilt off</span>
@@ -275,8 +315,10 @@ dialog.alert{border-radius:0;border:1px solid var(--sep)}.alert .ab button{font-
       <div class="tg"><div class="fig" id="gRoll"></div><b id="vRoll">—</b><span id="lRoll">Side tilt</span></div>
       <div class="tg"><div class="fig" id="gPitch"></div><b id="vPitch">—</b><span id="lPitch">Nose up / down</span></div>
     </div>
+    </div>
   </div>
   <div class="foot" id="wakeTx" style="color:var(--or);margin-top:14px"></div>
+  <div class="foot">Speed and trip come from GPS and count only while Trip is running. If the app goes to the background, the gap is bridged with a straight line, so winding roads read a little short. Tilt is exact standing still or crawling; braking and cornering push it off, so it dims above 15 km/h.</div>
 
   <div class="sh">Fuel</div>
   <div class="list">
@@ -314,7 +356,7 @@ dialog.alert{border-radius:0;border:1px solid var(--sep)}.alert .ab button{font-
     <button class="row" id="bImport"><span class="main act">Restore from backup</span></button>
   </div>
   <div class="foot">Your log lives only on this phone. Deleting the app deletes it. Share a backup to Files or Notes after every service.</div>
-  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.8.1</span></div>
+  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.9</span></div>
 </section>
 </main>
 
@@ -639,19 +681,37 @@ const dial=(()=>{let t='';for(let a=0;a<360;a+=10){const maj=a%30===0,r1=maj?40:
   return `<svg class="dial" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="none" stroke="#253429"/><circle cx="50" cy="50" r="34" fill="none" stroke="#1b281f" stroke-dasharray="1 3"/>${t}<line x1="8" y1="50" x2="92" y2="50" stroke="#253429" stroke-dasharray="2 3"/><path class="idx" d="M50 1l4 7h-8z" fill="#7dffa0"/></svg>`})();
 $('gRoll').innerHTML=dial+`<div class="tiltcar" id="rearCar" style="width:46%;transform-origin:50% 50%">${carRear}</div>`;
 $('gPitch').innerHTML=dial+`<div class="tiltcar" id="sideCar" style="width:72%;transform-origin:50% 50%">${carSide}</div>`;
-let g=null,live=false,got=false;
+/* Sensor samples are averaged over 1 s; the display then glides to the new
+   value over 1.5 s with a sine ease-in/out. Warnings use the 1 s average
+   directly so they never wait for the animation. */
+let g=null,live=false,got=false,sum={x:0,y:0,z:0,n:0},shown=null,anim=null,tiltTick=null;
+const SAMPLE_MS=1000,GLIDE_MS=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1500;
 const ang=()=>{if(!g)return null;const up=S.tilt.mount==='up',d=Math.PI/180;return{r:(up?Math.atan2(g.x,g.y):Math.atan2(g.x,g.z))/d,p:(up?Math.atan2(g.z,g.y):Math.atan2(g.y,g.z))/d}};
 const wrap=a=>((a+540)%360)-180;
-function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;got=true;g=g?{x:g.x*.85+a.x*.15,y:g.y*.85+a.y*.15,z:g.z*.85+a.z*.15}:{x:a.x,y:a.y,z:a.z}}
+const ease=t=>(1-Math.cos(Math.PI*t))/2;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;got=true;sum.x+=a.x;sum.y+=a.y;sum.z+=a.z;sum.n++;if(!g)g={x:a.x,y:a.y,z:a.z}}
+function relTilt(){const A=ang();if(!A||S.tilt.r0==null)return null;let r=wrap(A.r-S.tilt.r0),p=wrap(A.p-S.tilt.p0);if(S.tilt.flipR)r=-r;if(S.tilt.flipP)p=-p;return{r,p}}
+function sampleTilt(){
+  if(sum.n){g={x:sum.x/sum.n,y:sum.y/sum.n,z:sum.z/sum.n};sum={x:0,y:0,z:0,n:0}}
+  const T=relTilt();if(!T)return;
+  if(!shown)shown=T;anim={from:{...shown},to:T,t0:performance.now()};
+  const w=S.tilt.warn;$('gauges').classList.toggle('warn',!!w&&(Math.abs(T.r)>=w||Math.abs(T.p)>=w));
+}
+function drawTilt(v){
+  const R=Math.round(v.r),P=Math.round(v.p);$('vRoll').textContent=Math.abs(R)+'°';$('vPitch').textContent=Math.abs(P)+'°';
+  $('lRoll').textContent=R?(R>0?'Right side low':'Left side low'):'Level';$('lPitch').textContent=P?(P>0?'Nose up':'Nose down'):'Level';
+  $('rearCar').style.transform=`rotate(${v.r.toFixed(2)}deg)`;$('sideCar').style.transform=`rotate(${v.p.toFixed(2)}deg)`;
+}
 function loop(){
-  const A=ang();
-  if(A&&S.tilt.r0!=null){let r=wrap(A.r-S.tilt.r0),p=wrap(A.p-S.tilt.p0);if(S.tilt.flipR)r=-r;if(S.tilt.flipP)p=-p;
-    const R=Math.round(r),P=Math.round(p);$('vRoll').textContent=Math.abs(R)+'°';$('vPitch').textContent=Math.abs(P)+'°';$('lRoll').textContent=R?(R>0?'Right side low':'Left side low'):'Level';$('lPitch').textContent=P?(P>0?'Nose up':'Nose down'):'Level';
-    $('rearCar').style.transform=`rotate(${r.toFixed(1)}deg)`;$('sideCar').style.transform=`rotate(${p.toFixed(1)}deg)`;
-    const w=S.tilt.warn;$('gauges').classList.toggle('warn',!!w&&(Math.abs(r)>=w||Math.abs(p)>=w))}
+  if(anim){const k=GLIDE_MS?Math.min(1,(performance.now()-anim.t0)/GLIDE_MS):1,e=ease(k);
+    shown={r:anim.from.r+(anim.to.r-anim.from.r)*e,p:anim.from.p+(anim.to.p-anim.from.p)*e};drawTilt(shown);if(k>=1)anim=null}
   if(live)requestAnimationFrame(loop);
 }
-$('tZero').addEventListener('click',()=>{const A=ang();if(!A){ask('Tap Start on the map first, then zero.');return}S.tilt.r0=A.r;S.tilt.p0=A.p;save();$('tiltState').textContent='Tilt live';$('dTilt').close();toast('Zeroed')});
+function tiltOn(){sum={x:0,y:0,z:0,n:0};g=null;shown=null;anim=null;addEventListener('devicemotion',onMotion);live=true;clearInterval(tiltTick);tiltTick=setInterval(sampleTilt,SAMPLE_MS);loop()}
+function tiltOff(){live=false;clearInterval(tiltTick);tiltTick=null;removeEventListener('devicemotion',onMotion)}
+let moving=false;
+function tiltLabel(){if(!live||S.tilt.r0==null)return;$('tiltState').textContent=moving?'Moving — approx.':'Tilt live';$('gauges').classList.toggle('moving',moving)}
+$('tZero').addEventListener('click',()=>{const A=ang();if(!A){ask('Tap Start on the map first, then zero.');return}S.tilt.r0=A.r;S.tilt.p0=A.p;save();$('tiltState').textContent='Tilt live';tiltLabel();sampleTilt();$('dTilt').close();toast('Zeroed')});
 $('tSet').addEventListener('click',()=>{for(const b of $('tMount').children)b.setAttribute('aria-pressed',b.dataset.m===S.tilt.mount);$('tWarn').value=S.tilt.warn??'';$('tFlipR').checked=S.tilt.flipR;$('tFlipP').checked=S.tilt.flipP;open('dTilt')});
 $('tMount').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m||m===S.tilt.mount)return;S.tilt.mount=m;S.tilt.r0=S.tilt.p0=null;save();for(const b of $('tMount').children)b.setAttribute('aria-pressed',b.dataset.m===m);renderTrip();toast('Mount changed — zero again')});
 $('tWarn').addEventListener('change',e=>{const v=+e.target.value;S.tilt.warn=v>0?v:null;save();renderTrip()});
@@ -666,12 +726,12 @@ async function startAll(){
   let motionOk=true;
   try{const E=window.DeviceMotionEvent;if(E&&typeof E.requestPermission==='function'&&await E.requestPermission()!=='granted')throw 0}catch(e){motionOk=false}
   running=true;$('tStart').innerHTML='<span class="livedot"></span>Stop';$('tStart').classList.remove('go');keepAwake();
-  if(motionOk){addEventListener('devicemotion',onMotion);live=true;loop();$('tiltState').textContent='Starting…';
-    setTimeout(()=>{if(!running)return;if(!got){live=false;removeEventListener('devicemotion',onMotion);$('tiltState').textContent='No motion sensor'}else $('tiltState').textContent=S.tilt.r0==null?'Zero in settings →':'Tilt live'},2000)}
+  if(motionOk){tiltOn();$('tiltState').textContent='Starting…';
+    setTimeout(()=>{if(!running)return;if(!got){tiltOff();$('tiltState').textContent='No motion sensor'}else if(S.tilt.r0==null)$('tiltState').textContent='Zero in settings →';else tiltLabel()},2000)}
   else{$('tiltState').textContent='Motion not allowed';toast('Motion access refused');$('tiltFoot').textContent='Motion access was refused. Remove the app from the home screen, add it again, then tap Allow.'}
   startGps();
 }
-function stopAll(){running=false;live=false;if(wl){wl.release().catch(()=>{});wl=null}wakeNote();removeEventListener('devicemotion',onMotion);if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;$('tStart').textContent='Start';$('tStart').classList.add('go');$('tiltState').textContent='Tilt off';mapMsg('Paused. Tap Start to continue.')}
+function stopAll(){running=false;tiltOff();if(wl){wl.release().catch(()=>{});wl=null}wakeNote();if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;tripPause();$('tStart').textContent='Start';$('tStart').classList.add('go');$('tiltState').textContent='Tilt off';$('gauges').classList.remove('moving');mapMsg('Paused. Tap Start to continue.')}
 $('tStart').addEventListener('click',()=>running?stopAll():startAll());
 
 /* ================= MAP + POSITION ================= */
@@ -696,9 +756,12 @@ function startGps(){
   if(!navigator.geolocation){mapMsg('Location is not available here.');return}
   initMap();mapMsg('Finding your position…');
   watchId=navigator.geolocation.watchPosition(p=>{
-    const c=p.coords,ll=[c.latitude,c.longitude],moving=c.speed!=null&&c.speed>1.5,h=moving&&c.heading!=null&&!isNaN(c.heading)?c.heading:null;
-    pos=`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;$('posTx').textContent=pos;$('pCopy').hidden=false;
-    $('posState').textContent=`±${Math.round(c.accuracy)} m${c.altitude!=null?' · '+Math.round(c.altitude)+' m alt':''}${moving?' · '+Math.round(c.speed*3.6)+' km/h':''}`;
+    const c=p.coords,ll=[c.latitude,c.longitude],t=p.timestamp||Date.now();
+    const v=gpsSpeed(c,t),going=v!=null&&v>1.5,h=going&&c.heading!=null&&!isNaN(c.heading)?c.heading:null;
+    tripAdd(c,t,v);showSpeed(v,t);
+    pos=`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;
+    $('posLat').textContent=`${c.latitude<0?'S':'N'} ${Math.abs(c.latitude).toFixed(5)}°`;$('posLon').textContent=`${c.longitude<0?'W':'E'} ${Math.abs(c.longitude).toFixed(5)}°`;
+    $('posState').textContent=`±${Math.round(c.accuracy)} m${c.altitude!=null?' · '+Math.round(c.altitude)+' m alt':''}`;
     mapMsg('');
     if(map){
       if(!me){me=L.marker(ll,{icon:meIcon(h),interactive:false,keyboard:false}).addTo(map);accC=L.circle(ll,{radius:c.accuracy,color:'#ff9f0a',weight:0,fillOpacity:.12,interactive:false}).addTo(map)}
@@ -708,8 +771,37 @@ function startGps(){
     }
     lastPt=ll;
   },err=>{mapMsg(err.code===1?(window.claude?'Location is blocked on the claude.ai page. Use the installed app.':'Allow location: Settings → Privacy & Security → Location Services → Safari Websites → While Using.'):'No GPS fix yet. Open sky helps.')},
-  {enableHighAccuracy:true,maximumAge:2000,timeout:30000});
+  {enableHighAccuracy:true,maximumAge:1000,timeout:30000});
 }
+/* ---- speed + trip distance (GPS) ---- */
+const TKEY='td5trip.v1';
+let TR=(()=>{try{const o=JSON.parse(localStorage.getItem(TKEY));if(o&&typeof o.m==='number')return o}catch(e){}return{m:0,since:Date.now()}})();
+let anchor=null,prevFix=null,lastFixT=0,tripSaved=0;
+const hav=(a,b)=>{const R=6371e3,r=Math.PI/180,dLa=(b.la-a.la)*r,dLo=(b.lo-a.lo)*r,x=Math.sin(dLa/2)**2+Math.cos(a.la*r)*Math.cos(b.la*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function gpsSpeed(c,t){ // m/s: phone's own value, else from the last two fixes
+  const cur={la:c.latitude,lo:c.longitude,t};let v=c.speed!=null&&c.speed>=0?c.speed:null;
+  if(v==null&&prevFix){const dt=(t-prevFix.t)/1000,d=hav(prevFix,cur);if(dt>0&&dt<6)v=d<c.accuracy*.6?0:d/dt}
+  prevFix=cur;return v}
+function tripAdd(c,t,v){
+  if(c.accuracy>30)return;                                   // poor fix: ignore
+  const cur={la:c.latitude,lo:c.longitude,t,acc:c.accuracy};
+  if(!anchor){anchor=cur;return}
+  const d=hav(anchor,cur),dt=(t-anchor.t)/1000;if(dt<=0)return;
+  if(d/dt>70){anchor=cur;return}                            // >250 km/h: a GPS jump, skip it
+  if(dt>15){TR.m+=d;anchor=cur;saveTrip(true);renderTripD();return} // app was in background: bridge with a straight line
+  if((v!=null&&v<.8)||d<Math.max(4,c.accuracy)){anchor.t=t;return} // standing still or within GPS wobble: hold the anchor
+  TR.m+=d;anchor=cur;saveTrip(false);renderTripD()}
+function saveTrip(now){if(!now&&Date.now()-tripSaved<10000)return;tripSaved=Date.now();try{localStorage.setItem(TKEY,JSON.stringify(TR))}catch(e){}}
+function tripPause(){anchor=null;prevFix=null;saveTrip(true);showSpeed(null)}
+function renderTripD(){const mil=TR.m/1e4;$('tripD').textContent=mil<100?mil.toFixed(2):mil.toFixed(1);
+  const d=new Date(TR.since),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  $('tripSub').textContent=`${(TR.m/1000).toFixed(1)} km · since ${iso(d)===today()?hm:d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})}`}
+function showSpeed(v,t){lastFixT=v==null?0:(t||Date.now());$('spd').textContent=v==null?'—':Math.round(v<.5?0:v*3.6);$('readout').classList.toggle('stale',v==null);
+  const kmh=v==null?0:v*3.6,m=moving?kmh>10:kmh>15;if(m!==moving){moving=m;tiltLabel()}}
+setInterval(()=>{if(lastFixT&&Date.now()-lastFixT>6000)showSpeed(null)},1000);
+$('tReset').addEventListener('click',()=>ask(`Reset the trip (${$('tripD').textContent} mil) to zero?`,'Reset',()=>{TR={m:0,since:Date.now()};anchor=null;saveTrip(true);renderTripD();toast('Trip reset')}));
+addEventListener('pagehide',()=>saveTrip(true));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveTrip(true)});
+renderTripD();
 $('pCopy').addEventListener('click',async()=>{if(!pos){toast('Tap Start first');return}try{await navigator.clipboard.writeText(pos);toast('Coordinates copied')}catch(x){toast('Copy blocked — read them out')}});
 addEventListener('resize',()=>{if(map)setTimeout(()=>map.invalidateSize(),200)});
 
