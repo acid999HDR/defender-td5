@@ -214,24 +214,26 @@ dialog.alert{border-radius:0;border:1px solid var(--sep)}.alert .ab button{font-
 .rd{display:grid;grid-template-columns:1.2fr 1fr;background:var(--cell);border:1px solid var(--sep);clip-path:var(--cut)}
 .rc{position:relative;padding:12px 12px 10px;min-width:0}
 .rc+.rc{border-left:1px solid var(--sep)}
-.rl{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--or)}
+.rl{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--mut)}
 .big{display:flex;align-items:baseline;gap:6px;margin-top:2px}
 .big b{font:600 68px/1 var(--mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--ink)}
-.big.sm b{font-size:44px;letter-spacing:-.04em}
-.big i{font:600 12px var(--mono);font-style:normal;text-transform:uppercase;letter-spacing:.12em;color:var(--mut)}
+.big.sm b{font-size:40px;letter-spacing:-.04em}
+.big i{font:500 15px var(--mono);font-style:normal;color:var(--mut)}
 .pos{display:block;width:100%;border:0;background:none;padding:6px 0 0;margin:0;text-align:left;color:var(--ink);font:600 13px/1.4 var(--mono);cursor:pointer;font-variant-numeric:tabular-nums}
 .pos span{display:block;white-space:nowrap}.pos small,.rs2{display:block;font:11px/1.4 var(--mono);color:var(--mut);letter-spacing:.02em}
 .rs2{margin-top:6px}
-.rd .tset{top:8px;right:8px}
+.rd .tset{top:6px;right:6px}
+.rd .tset,.tilt .tset{border:0;background:none;color:var(--mut);opacity:.8}
+.tilt .tstate{color:var(--mut)}.tilt.warn .tstate{color:var(--amb)}
 .rd.stale .big b{color:var(--mut)}
 .tilt.moving .tg b,.tilt.moving .tiltcar{opacity:.45}
 .tilt{padding-top:30px}
-@media (max-height:740px) and (orientation:portrait){.big b{font-size:56px}.big.sm b{font-size:38px}.tg .fig{width:84px;height:84px}.tg b{font-size:34px}}
+@media (max-height:740px) and (orientation:portrait){.big b{font-size:56px}.big.sm b{font-size:34px}.tg .fig{width:84px;height:84px}.tg b{font-size:34px}}
 @media (orientation:landscape) and (max-height:560px){
   .side{width:min(44%,380px);justify-content:center}
   .tilt{width:auto;grid-template-columns:1fr 1fr;grid-template-rows:none;padding:24px 6px 6px;align-content:start}
   .rc{padding:8px 10px}
-  .big b{font-size:44px}.big.sm b{font-size:30px}
+  .big b{font-size:44px}.big.sm b{font-size:28px}
   .pos{font-size:11.5px;padding-top:3px}.pos small,.rs2{font-size:10px}
   .tg .fig{width:70px;height:70px}.tg b{font-size:28px}.tg span{font-size:9.5px;letter-spacing:.06em}
 }
@@ -304,7 +306,7 @@ dialog.alert{border-radius:0;border:1px solid var(--sep)}.alert .ab button{font-
       </div>
       <div class="rc">
         <span class="rl">Trip</span>
-        <div class="big sm"><b id="tripD">0.00</b><i>mil</i></div>
+        <div class="big sm"><b id="tripD">0.0</b><i>km</i></div>
         <small class="rs2" id="tripSub"></small>
         <button class="tset" id="tReset" aria-label="Reset trip distance"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
       </div>
@@ -356,7 +358,7 @@ dialog.alert{border-radius:0;border:1px solid var(--sep)}.alert .ab button{font-
     <button class="row" id="bImport"><span class="main act">Restore from backup</span></button>
   </div>
   <div class="foot">Your log lives only on this phone. Deleting the app deletes it. Share a backup to Files or Notes after every service.</div>
-  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.9</span></div>
+  <div class="foot" style="margin-top:22px">Maps: OpenTopoMap and OpenStreetMap (© OpenStreetMap contributors). Intervals: Land Rover check sheet LRL 0306ENX (Td5, 02MY on). Specs: Workshop Manual Supplement LRL 0410ENG. Aftermarket figures and the 2007 handbook are left out on purpose. <span id="ver">v0.9.1</span></div>
 </section>
 </main>
 
@@ -793,13 +795,13 @@ function tripAdd(c,t,v){
   TR.m+=d;anchor=cur;saveTrip(false);renderTripD()}
 function saveTrip(now){if(!now&&Date.now()-tripSaved<10000)return;tripSaved=Date.now();try{localStorage.setItem(TKEY,JSON.stringify(TR))}catch(e){}}
 function tripPause(){anchor=null;prevFix=null;saveTrip(true);showSpeed(null)}
-function renderTripD(){const mil=TR.m/1e4;$('tripD').textContent=mil<100?mil.toFixed(2):mil.toFixed(1);
+function renderTripD(){const km=TR.m/1000;$('tripD').textContent=km<1000?km.toFixed(1):fmt(Math.round(km));
   const d=new Date(TR.since),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-  $('tripSub').textContent=`${(TR.m/1000).toFixed(1)} km · since ${iso(d)===today()?hm:d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})}`}
+  $('tripSub').textContent=`since ${iso(d)===today()?hm:d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})}`}
 function showSpeed(v,t){lastFixT=v==null?0:(t||Date.now());$('spd').textContent=v==null?'—':Math.round(v<.5?0:v*3.6);$('readout').classList.toggle('stale',v==null);
   const kmh=v==null?0:v*3.6,m=moving?kmh>10:kmh>15;if(m!==moving){moving=m;tiltLabel()}}
 setInterval(()=>{if(lastFixT&&Date.now()-lastFixT>6000)showSpeed(null)},1000);
-$('tReset').addEventListener('click',()=>ask(`Reset the trip (${$('tripD').textContent} mil) to zero?`,'Reset',()=>{TR={m:0,since:Date.now()};anchor=null;saveTrip(true);renderTripD();toast('Trip reset')}));
+$('tReset').addEventListener('click',()=>ask(`Reset the trip (${$('tripD').textContent} km) to zero?`,'Reset',()=>{TR={m:0,since:Date.now()};anchor=null;saveTrip(true);renderTripD();toast('Trip reset')}));
 addEventListener('pagehide',()=>saveTrip(true));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveTrip(true)});
 renderTripD();
 $('pCopy').addEventListener('click',async()=>{if(!pos){toast('Tap Start first');return}try{await navigator.clipboard.writeText(pos);toast('Coordinates copied')}catch(x){toast('Copy blocked — read them out')}});
